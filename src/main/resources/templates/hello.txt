@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Hello Page</title>
+</head>
+<body>
+    <!-- 在沒提供 title 或 message 時，自動顯示預設文字 -->
+    <h1 th:text="${title} ?: 'Hello Spring Boot!'"></h1>
+    <p th:text="${message} ?: '成功!'"></p>
+    <!-- 加個連結回註冊頁 -->
+    <a href="/register">回到註冊首頁</a>
+</body>
+</html>

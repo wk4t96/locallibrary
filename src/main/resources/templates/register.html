@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout.html}"
+>
+<head>
+    <meta charset="UTF-8">
+    <title>註冊</title>
+</head>
+<body>
+<div layout:fragment="content" class="container">
+    <div class="row justify-content-center" style="margin-top: 50px;">
+        <div class="col-md-6 col-lg-4">
+            <div class="card shadow">
+                <div class="card-body">
+                    <h3 class="card-title text-center">註冊</h3>
+                    <hr>
+                    <form th:action="@{/register}" method="post" th:object="${user}">
+
+                        <div class="form-group">
+                            <label for="email">信箱</label>
+                            <input type="email" class="form-control" id="email" placeholder="Email" th:field="*{email}" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="username">帳號</label>
+                            <input type="text" class="form-control" id="username" placeholder="Username" th:field="*{username}" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="password">密碼</label>
+                            <input type="password" class="form-control" id="password" placeholder="Password" th:field="*{password}" required>
+                        </div>
+
+                        <div th:if="${error}" class="alert alert-danger">
+                            <div th:text="${error}">帳號或信箱已被使用</div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary btn-block">註冊</button>
+
+                        <div class="text-center mt-3">
+                            <small class="form-text text-muted">
+                                已經有帳號了？ <a href="/login">立即登入</a>
+                            </small>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+    layout:decorate="~{layout}">
+
+<head>
+    <title>Borrowed Books</title>
+</head>
+
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>所有借閱中(已借出)的書籍</h2>
+            <a th:href="@{/admin}" class="btn btn-outline-secondary">返回 Dashboard</a>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">All Borrowed Books</h5>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0" id="borrowedTable">
+                    <thead>
+                        <tr>
+                            <th onclick="sortTableGeneric('borrowedTable', 0)" style="cursor: pointer;">
+                                ID <i class="bi bi-arrow-down-up small text-muted"></i>
+                            </th>
+                            <th onclick="sortTableGeneric('borrowedTable', 1)" style="cursor: pointer;">
+                                Title <i class="bi bi-arrow-down-up small text-muted"></i>
+                            </th>
+                            <th onclick="sortTableGeneric('borrowedTable', 2)" style="cursor: pointer;">
+                                Borrower <i class="bi bi-arrow-down-up small text-muted"></i>
+                            </th>
+                            <th onclick="sortTableGeneric('borrowedTable', 3)" style="cursor: pointer;">
+                                Due Back <i class="bi bi-arrow-down-up small text-muted"></i>
+                            </th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="instance : ${borrowedInstances}">
+                            <td th:text="${instance.id}">id</td>
+                            <td th:text="${instance.book != null ? instance.book.title : 'Unknown'}">Title
+                            </td>
+                            <td th:text="${instance.borrower != null ? instance.borrower.username : 'Unknown'}">
+                                Borrower</td>
+                            <td th:text="${instance.dueBack}">Due Back</td>
+                            <td>
+                                <form th:action="@{/admin/catalog/copy/return}" method="post"
+                                    onsubmit="return confirm('確定要歸還此書嗎？');">
+                                    <input type="hidden" name="instanceId" th:value="${instance.id}" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Return</button>
+                                </form>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(borrowedInstances)}">
+                            <td colspan="5" class="text-center text-muted">No books currently borrowed.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div layout:fragment="js-and-css">
+        <script th:inline="javascript">
+        </script>
+    </div>
+</body>
+
+</html>

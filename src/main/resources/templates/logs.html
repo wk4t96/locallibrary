@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+    layout:decorate="~{layout}">
+
+<head>
+    <title>System Logs</title>
+</head>
+
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2>系統操作紀錄(僅顯示最近的 25 筆資料)</h2>
+            <form th:action="@{/admin/logs}" method="get" class="form-inline" style="margin: 0;">
+                <div class="input-group input-group-sm">
+                    <input type="text" name="search" class="form-control" placeholder='"操作書籍"關鍵字查詢'
+                        th:value="${search}">
+                    <div class="input-group-append">
+                        <button class="btn btn-outline-secondary" type="submit">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <ul class="nav nav-tabs" id="myTab" role="tablist">
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${activeTab == 'book'} ? 'active'" id="book-tab" data-toggle="tab"
+                    href="#book" role="tab" aria-controls="book" aria-selected="true">操作書籍狀態紀錄</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${activeTab == 'login'} ? 'active'" id="login-tab" data-toggle="tab"
+                    href="#login" role="tab" aria-controls="login" aria-selected="false">帳號登入/登出</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${activeTab == 'reg'} ? 'active'" id="reg-tab" data-toggle="tab"
+                    href="#reg" role="tab" aria-controls="reg" aria-selected="false">註冊/修改密碼</a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${activeTab == 'notif'} ? 'active'" id="notif-tab" data-toggle="tab"
+                    href="#notif" role="tab" aria-controls="notif" aria-selected="false">通知信寄發</a>
+            </li>
+        </ul>
+
+        <div class="tab-content" id="myTabContent">
+            <!-- Book Status Logs -->
+            <div class="tab-pane fade" th:classappend="${activeTab == 'book'} ? 'show active'" id="book" role="tabpanel"
+                aria-labelledby="book-tab">
+                <div class="table-responsive mt-3">
+                    <table class="table table-striped table-bordered" id="bookTable">
+                        <thead>
+                            <tr>
+                                <th onclick="sortTableGeneric('bookTable', 0)" style="cursor: pointer;">
+                                    時間 <i class="bi bi-arrow-down-up small text-muted"></i>
+                                </th>
+                                <th onclick="sortTableGeneric('bookTable', 1)" style="cursor: pointer;">
+                                    操作人員 <i class="bi bi-arrow-down-up small text-muted"></i>
+                                </th>
+                                <th onclick="sortTableGeneric('bookTable', 2)" style="cursor: pointer;">
+                                    操作 <i class="bi bi-arrow-down-up small text-muted"></i>
+                                </th>
+                                <th onclick="sortTableGeneric('bookTable', 3)" style="cursor: pointer;">
+                                    內容 <i class="bi bi-arrow-down-up small text-muted"></i>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            <tr th:each="log : ${logsBookStatus.content}">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500"
+                                    th:text="${#temporals.format(log.createdAt, 'yyyy-MM-dd HH:mm:ss')}">
+                                    2023-01-01 12:00:00
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900"
+                                    th:text="${log.adminUsername}">
+                                    AdminUser
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900"
+                                    th:text="${log.operation}">
+                                    Operation
+                                </td>
+                                <td class="px-6 py-4 text-sm text-gray-500" th:text="${log.details}">
+                                    Details
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(logsBookStatus.content)}">
+                                <td colspan="4" class="text-center">無資料</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <nav aria-label="Page navigation" class="mt-4" th:if="${logsBookStatus.totalPages > 0}">
+                    <ul class="pagination justify-content-center">
+                        <li class="page-item" th:classappend="${logsBookStatus.number == 0} ? 'disabled'">
+                            <a class="page-link"
+                                th:href="@{/admin/logs(page=${logsBookStatus.number - 1}, tab='book', search=${search})}">上一頁</a>
+                        </li>
+                        <li class="page-item" th:each="i : ${#numbers.sequence(0, logsBookStatus.totalPages - 1)}"
+                            th:classappend="${logsBookStatus.number == i} ? 'active'">
+                            <a class="page-link" th:href="@{/admin/logs(page=${i}, tab='book', search=${search})}"
+                                th:text="${i + 1}">1</a>
+                        </li>
+                        <li class="page-item"
+                            th:classappend="${logsBookStatus.number == logsBookStatus.totalPages - 1} ? 'disabled'">
+                            <a class="page-link"
+                                th:href="@{/admin/logs(page=${logsBookStatus.number + 1}, tab='book', search=${search})}">下一頁</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+
+            <!-- Login/Logout Logs -->
+            <div class="tab-pane fade" th:classappend="${activeTab == 'login'} ? 'show active'" id="login"
+                role="tabpanel" aria-labelledby="login-tab">
+                <div class="table-responsive mt-3">
+                    <table class="table table-striped table-bordered" id="loginTable">
+                        <thead>
+                            <tr>
+                                <th onclick="sortTableGeneric('loginTable', 0)" style="cursor: pointer;">
+                                    時間 <i class="bi bi-arrow-down-up small text-muted"></i>
+                                </th>
+                                <th onclick="sortTableGeneric('loginTable', 1)" style="cursor: pointer;">
+                                    使用者 <i class="bi bi-arrow-down-up small text-muted"></i>
+                                </th>
+                                <th onclick="sortTableGeneric('loginTable', 2)" style="cursor: pointer;">
+                                    操作 <i class="bi bi-arrow-down-up small text-muted"></i>
+                                </th>
+                                <th onclick="sortTableGeneric('loginTable', 3)" style="cursor: pointer;">
+                                    內容 <i class="bi bi-arrow-down-up small text-muted"></i>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            <tr th:each="log : ${logsLoginLogout.content}">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500"
+                                    th:text="${#temporals.format(log.createdAt, 'yyyy-MM-dd HH:mm:ss')}">
+                                    2023-01-01 12:00:00
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900"
+                                    th:text="${log.adminUsername}">
+                                    AdminUser
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900"
+                                    th:text="${log.operation}">
+                                    Operation
+                                </td>
+                                <td class="px-6 py-4 text-sm text-gray-500" th:text="${log.details}">
+                                    Details
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(logsLoginLogout.content)}">
+                                <td colspan="4" class="text-center">無資料</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <nav aria-label="Page navigation" class="mt-4" th:if="${logsLoginLogout.totalPages > 0}">
+                    <ul class="pagination justify-content-center">
+                        <li class="page-item" th:classappend="${logsLoginLogout.number == 0} ? 'disabled'">
+                            <a class="page-link"
+                                th:href="@{/admin/logs(page=${logsLoginLogout.number - 1}, tab='login', search=${search})}">上一頁</a>
+                        </li>
+                        <li class="page-item" th:each="i : ${#numbers.sequence(0, logsLoginLogout.totalPages - 1)}"
+                            th:classappend="${logsLoginLogout.number == i} ? 'active'">
+                            <a class="page-link" th:href="@{/admin/logs(page=${i}, tab='login', search=${search})}"
+                                th:text="${i + 1}">1</a>
+                        </li>
+                        <li class="page-item"
+                            th:classappend="${logsLoginLogout.number == logsLoginLogout.totalPages - 1} ? 'disabled'">
+                            <a class="page-link"
+                                th:href="@{/admin/logs(page=${logsLoginLogout.number + 1}, tab='login', search=${search})}">下一頁</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+
+            <!-- Registration/Password Logs -->
+            <div class="tab-pane fade" th:classappend="${activeTab == 'reg'} ? 'show active'" id="reg" role="tabpanel"
+                aria-labelledby="reg-tab">
+                <div class="table-responsive mt-3">
+                    <table class="table table-striped table-bordered" id="regTable">
+                        <thead>
+                            <tr>
+                                <th onclick="sortTableGeneric('regTable', 0)" style="cursor: pointer;">
+                                    時間 <i class="bi bi-arrow-down-up small text-muted"></i>
+                                </th>
+                                <th onclick="sortTableGeneric('regTable', 1)" style="cursor: pointer;">
+                                    操作人員/系統 <i class="bi bi-arrow-down-up small text-muted"></i>
+                                </th>
+                                <th onclick="sortTableGeneric('regTable', 2)" style="cursor: pointer;">
+                                    操作 <i class="bi bi-arrow-down-up small text-muted"></i>
+                                </th>
+                                <th onclick="sortTableGeneric('regTable', 3)" style="cursor: pointer;">
+                                    內容 <i class="bi bi-arrow-down-up small text-muted"></i>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            <tr th:each="log : ${logsRegPassword.content}">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500"
+                                    th:text="${#temporals.format(log.createdAt, 'yyyy-MM-dd HH:mm:ss')}">
+                                    2023-01-01 12:00:00
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900"
+                                    th:text="${log.adminUsername}">
+                                    AdminUser
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900"
+                                    th:text="${log.operation}">
+                                    Operation
+                                </td>
+                                <td class="px-6 py-4 text-sm text-gray-500" th:text="${log.details}">
+                                    Details
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(logsRegPassword.content)}">
+                                <td colspan="4" class="text-center">無資料</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <nav aria-label="Page navigation" class="mt-4" th:if="${logsRegPassword.totalPages > 0}">
+                    <ul class="pagination justify-content-center">
+                        <li class="page-item" th:classappend="${logsRegPassword.number == 0} ? 'disabled'">
+                            <a class="page-link"
+                                th:href="@{/admin/logs(page=${logsRegPassword.number - 1}, tab='reg', search=${search})}">上一頁</a>
+                        </li>
+                        <li class="page-item" th:each="i : ${#numbers.sequence(0, logsRegPassword.totalPages - 1)}"
+                            th:classappend="${logsRegPassword.number == i} ? 'active'">
+                            <a class="page-link" th:href="@{/admin/logs(page=${i}, tab='reg', search=${search})}"
+                                th:text="${i + 1}">1</a>
+                        </li>
+                        <li class="page-item"
+                            th:classappend="${logsRegPassword.number == logsRegPassword.totalPages - 1} ? 'disabled'">
+                            <a class="page-link"
+                                th:href="@{/admin/logs(page=${logsRegPassword.number + 1}, tab='reg', search=${search})}">下一頁</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+
+            <!-- Notification Logs -->
+            <div class="tab-pane fade" th:classappend="${activeTab == 'notif'} ? 'show active'" id="notif"
+                role="tabpanel" aria-labelledby="notif-tab">
+                <div class="table-responsive mt-3">
+                    <table class="table table-striped table-bordered" id="notifTable">
+                        <thead>
+                            <tr>
+                                <th onclick="sortTableGeneric('notifTable', 0)" style="cursor: pointer;">
+                                    時間 <i class="bi bi-arrow-down-up small text-muted"></i>
+                                </th>
+                                <th onclick="sortTableGeneric('notifTable', 1)" style="cursor: pointer;">
+                                    發送者 <i class="bi bi-arrow-down-up small text-muted"></i>
+                                </th>
+                                <th onclick="sortTableGeneric('notifTable', 2)" style="cursor: pointer;">
+                                    操作 <i class="bi bi-arrow-down-up small text-muted"></i>
+                                </th>
+                                <th onclick="sortTableGeneric('notifTable', 3)" style="cursor: pointer;">
+                                    內容 <i class="bi bi-arrow-down-up small text-muted"></i>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            <tr th:each="log : ${logsNotification.content}">
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500"
+                                    th:text="${#temporals.format(log.createdAt, 'yyyy-MM-dd HH:mm:ss')}">
+                                    2023-01-01 12:00:00
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900"
+                                    th:text="${log.adminUsername}">
+                                    AdminUser
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900"
+                                    th:text="${log.operation}">
+                                    Operation
+                                </td>
+                                <td class="px-6 py-4 text-sm text-gray-500" th:text="${log.details}">
+                                    Details
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(logsNotification.content)}">
+                                <td colspan="4" class="text-center">無資料</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <nav aria-label="Page navigation" class="mt-4" th:if="${logsNotification.totalPages > 0}">
+                    <ul class="pagination justify-content-center">
+                        <li class="page-item" th:classappend="${logsNotification.number == 0} ? 'disabled'">
+                            <a class="page-link"
+                                th:href="@{/admin/logs(page=${logsNotification.number - 1}, tab='notif', search=${search})}">上一頁</a>
+                        </li>
+                        <li class="page-item" th:each="i : ${#numbers.sequence(0, logsNotification.totalPages - 1)}"
+                            th:classappend="${logsNotification.number == i} ? 'active'">
+                            <a class="page-link" th:href="@{/admin/logs(page=${i}, tab='notif', search=${search})}"
+                                th:text="${i + 1}">1</a>
+                        </li>
+                        <li class="page-item"
+                            th:classappend="${logsNotification.number == logsNotification.totalPages - 1} ? 'disabled'">
+                            <a class="page-link"
+                                th:href="@{/admin/logs(page=${logsNotification.number + 1}, tab='notif', search=${search})}">下一頁</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+    <div layout:fragment="js-and-css">
+        <script th:inline="javascript">
+        </script>
+    </div>
+</body>
+
+</html>

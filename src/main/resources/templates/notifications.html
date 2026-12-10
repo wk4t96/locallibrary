@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+    layout:decorate="~{layout}">
+
+<head>
+    <title>通知專區</title>
+</head>
+
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>通知中心</h2>
+            <a th:href="@{/admin}" class="btn btn-outline-secondary">返回 Dashboard</a>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-header bg-light">
+                <h5 class="mb-0">已到期/即將到期通知 (<span th:text="${#temporals.format(today, 'yyyy-MM-dd')}"></span> ~
+                    <span th:text="${#temporals.format(threeDaysFromNow, 'yyyy-MM-dd')}"></span> 以及過去)
+                </h5>
+            </div>
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0" id="notificationsTable">
+                    <thead>
+                        <tr>
+                            <th class="text-center" style="width: 50px;">
+                                <i class="bi bi-envelope-paper-fill text-primary" id="btn-send-all"
+                                    style="cursor: pointer; font-size: 1.2rem;" title="一次發送所有通知信"></i>
+                            </th>
+                            <th onclick="sortTableGeneric('notificationsTable', 1)" style="cursor: pointer;">
+                                ID <i class="bi bi-arrow-down-up small text-muted"></i>
+                            </th>
+                            <th onclick="sortTableGeneric('notificationsTable', 2)" style="cursor: pointer;">
+                                Title <i class="bi bi-arrow-down-up small text-muted"></i>
+                            </th>
+                            <th onclick="sortTableGeneric('notificationsTable', 3)" style="cursor: pointer;">
+                                Status <i class="bi bi-arrow-down-up small text-muted"></i>
+                            </th>
+                            <th onclick="sortTableGeneric('notificationsTable', 4)" style="cursor: pointer;">
+                                Due day <i class="bi bi-arrow-down-up small text-muted"></i>
+                            </th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="instance : ${expiringInstances.content}">
+                            <td class="text-center">
+                                <i th:if="${(instance.borrower != null or instance.reservation != null) and instance.status != 'd'}"
+                                    class="bi bi-envelope text-info btn-send-email" th:data-instance-id="${instance.id}"
+                                    style="cursor: pointer; font-size: 1.1rem;" title="發送通知信"></i>
+                            </td>
+                            <td th:text="${instance.id}">id</td>
+                            <td>
+                                <a th:if="${instance.book != null}" th:href="@{|/catalog/book/${instance.book.id}|}"
+                                    th:text="${instance.book.title}">Title</a>
+                                <span th:if="${instance.book == null}">Unknown</span>
+                            </td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <button th:if="${instance.status == 'o'}" class="badge badge-info border-0"
+                                        data-toggle="popover" data-trigger="focus" data-html="true" title="借閱資訊"
+                                        th:data-content="'借閱者：' + ${instance.borrower != null ? instance.borrower.username : 'Unknown'} + '<br>應還日期：' + ${instance.dueBack}">
+                                        On loan
+                                    </button>
+                                    <span th:if="${instance.status == 'a' and instance.reservation == null}"
+                                        class="badge badge-success status-badge" th:data-instance-id="${instance.id}"
+                                        th:data-status="${instance.status}" style="cursor: pointer;">Available</span>
+                                    <span th:if="${instance.status == 'd'}" class="badge badge-warning status-badge"
+                                        th:data-instance-id="${instance.id}" th:data-status="${instance.status}"
+                                        style="cursor: pointer;">Maintenance</span>
+                                    <button th:if="${instance.reservation != null}" class="badge badge-danger border-0"
+                                        data-toggle="popover" data-trigger="focus" data-html="true" title="預約資訊"
+                                        th:data-content="'預約者：' + ${instance.reservation.borrower.username} + '<br>預約日期：' + ${instance.reservation.reserveDate}">
+                                        Reserved
+                                    </button>
+                                </div>
+                            </td>
+                            <td>
+                                <span
+                                    th:with="dueDate=${(instance.status == 'o' or instance.status == 'd') ? instance.dueBack : (instance.reservation != null ? instance.reservation.reserveDate : null)},
+                                               isExpired=${dueDate != null and (today.isEqual(dueDate) or today.isAfter(dueDate))}">
+                                    <span th:text="${dueDate}"></span>
+                                    <span th:if="${dueDate != null}">
+                                        <span th:if="${isExpired}" class="badge badge-danger ml-1">已到期</span>
+                                        <span th:unless="${isExpired}" class="badge badge-warning ml-1">即將到期</span>
+                                    </span>
+                                </span>
+                            </td>
+                            <td>
+                                <div class="d-flex gap-2">
+                                    <button th:if="${instance.status == 'a' || instance.status == 'r'}"
+                                        class="btn btn-primary btn-sm btn-borrow" data-toggle="modal"
+                                        data-target="#borrowModal" th:data-instance-id="${instance.id}">
+                                        Borrow
+                                    </button>
+                                    <button
+                                        th:if="${instance.reservation == null and (instance.status == 'a' || instance.status == 'd' || instance.status == 'o')}"
+                                        class="btn btn-info btn-sm btn-reserve" data-toggle="modal"
+                                        data-target="#reserveModal" th:data-instance-id="${instance.id}">
+                                        Reserve
+                                    </button>
+                                    <form th:if="${instance.reservation != null}"
+                                        th:action="@{/admin/catalog/copy/cancel-reservation}" method="post"
+                                        onsubmit="return confirm('確定要取消此預約嗎？');">
+                                        <input type="hidden" name="instanceId" th:value="${instance.id}" />
+                                        <button type="submit" class="btn btn-secondary btn-sm">Cancel</button>
+                                    </form>
+                                    <form th:if="${instance.status == 'o'}" th:action="@{/admin/catalog/copy/return}"
+                                        method="post" onsubmit="return confirm('確定要歸還此書嗎？');">
+                                        <input type="hidden" name="instanceId" th:value="${instance.id}" />
+                                        <button type="submit" class="btn btn-warning btn-sm">Return</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:if="${expiringInstances == null or expiringInstances.empty}">
+                            <td colspan="6" class="text-center text-muted">今天沒有到期的項目。</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <nav aria-label="Page navigation" class="mt-4" th:if="${totalPages > 0}">
+            <ul class="pagination justify-content-center">
+                <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                    <a class="page-link" th:href="@{/admin/notifications(page=${currentPage - 1})}">上一頁</a>
+                </li>
+                <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
+                    th:classappend="${currentPage == i} ? 'active'">
+                    <a class="page-link" th:href="@{/admin/notifications(page=${i})}" th:text="${i + 1}">1</a>
+                </li>
+                <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'disabled'">
+                    <a class="page-link" th:href="@{/admin/notifications(page=${currentPage + 1})}">下一頁</a>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- Borrow Modal -->
+        <div class="modal fade" id="borrowModal" tabindex="-1" role="dialog" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">借書操作</h5>
+                        <button type="button" class="close" data-dismiss="modal">&times;</button>
+                    </div>
+                    <form id="borrowForm">
+                        <div class="modal-body">
+                            <input type="hidden" id="borrowInstanceId" name="instanceId">
+                            <div class="form-group">
+                                <label for="borrowUserId">選擇借閱者</label>
+                                <select id="borrowUserId" name="userId" class="form-control" required>
+                                    <option value="">選擇使用者...</option>
+                                    <option th:each="user : ${users}" th:value="${user.id}" th:text="${user.username}">
+                                        User
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="form-group mt-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="dueBackOption"
+                                        id="dueBackOptionDefault" value="default" checked>
+                                    <label class="form-check-label" for="dueBackOptionDefault">
+                                        預設"借書"期間為一個月，應還日期為：<span
+                                            th:text="${#temporals.format(borrowDueBackDefault, 'yyyy/MM/dd')}"></span>
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="dueBackOption"
+                                        id="dueBackOptionManual" value="manual">
+                                    <label class="form-check-label" for="dueBackOptionManual">
+                                        自訂應還日期：
+                                    </label>
+                                </div>
+                                <input type="date" id="borrowDueBack" name="dueBack" class="form-control mt-2"
+                                    min="0001-01-01" max="9999-12-31"
+                                    th:value="${#temporals.format(borrowDueBackDefault, 'yyyy-MM-dd')}" disabled>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="submit" class="btn btn-primary">確認借出</button>
+                            <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Reserve Modal -->
+        <div class="modal fade" id="reserveModal" tabindex="-1" role="dialog" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">預約書籍</h5>
+                        <button type="button" class="close" data-dismiss="modal">&times;</button>
+                    </div>
+                    <form id="reserveForm">
+                        <div class="modal-body">
+                            <input type="hidden" id="reserveInstanceId" name="instanceId">
+                            <div class="form-group">
+                                <label for="reserveUserId">選擇預約者</label>
+                                <select id="reserveUserId" name="userId" class="form-control" required>
+                                    <option value="">選擇使用者...</option>
+                                    <option th:each="user : ${users}" th:value="${user.id}" th:text="${user.username}">
+                                        User
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="form-group mt-3">
+                                <label for="reserveDate">預約日期</label>
+                                <input type="date" id="reserveDate" name="reserveDate" class="form-control"
+                                    min="0001-01-01" max="9999-12-31"
+                                    th:value="${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd')}" required>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                            <button type="submit" class="btn btn-primary">確認預約</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="statusModal" tabindex="-1" role="dialog" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">變更書籍狀態</h5>
+                        <button type="button" class="close" data-dismiss="modal">&times;</button>
+                    </div>
+                    <form id="statusUpdateForm">
+                        <div class="modal-body">
+                            <input type="hidden" id="statusInstanceId" name="instanceId">
+                            <div class="form-group">
+                                <label for="newStatusSelect">新狀態</label>
+                                <select id="newStatusSelect" name="status" class="form-control" required>
+                                    <option value="a">Available</option>
+                                    <option value="d">Maintenance</option>
+                                </select>
+                            </div>
+                            <!-- Added Date Picker for Status Update -->
+                            <div class="form-group mt-3" id="statusDueBackGroup" style="display: none;">
+                                <label for="statusDueBack">Date when book available</label>
+                                <input type="date" id="statusDueBack" name="dueBack" class="form-control" min="0001-01-01" max="9999-12-31">
+                            </div>
+                            <div class="form-group mt-3">
+                                <label for="adminPassword">管理員密碼驗證</label>
+                                <input type="password" id="adminPassword" name="password" class="form-control"
+                                    placeholder="輸入管理員登入密碼" required>
+                                <small class="form-text text-muted">(更改狀態需要管理員密碼驗證)</small>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                            <button type="submit" class="btn btn-primary">確認更改</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div layout:fragment="js-and-css">
+        <script th:inline="javascript">
+            $(document).ready(function () {
+                $('[data-toggle="popover"]').popover();
+
+                const token = $("meta[name='_csrf']").attr("content");
+                const header = $("meta[name='_csrf_header']").attr("content");
+
+                $(document).ajaxSend(function (e, xhr, options) {
+                    if (header && token) {
+                        xhr.setRequestHeader(header, token);
+                    }
+                });
+
+                $('.btn-borrow').on('click', function () {
+                    const instanceId = $(this).data('instance-id');
+                    $('#borrowInstanceId').val(instanceId);
+                });
+
+                $('.btn-reserve').on('click', function () {
+                    const instanceId = $(this).data('instance-id');
+                    $('#reserveInstanceId').val(instanceId);
+                });
+
+                $('input[name="dueBackOption"]').on('change', function () {
+                    if ($(this).val() === 'manual') {
+                        $('#borrowDueBack').prop('disabled', false);
+                    } else {
+                        $('#borrowDueBack').prop('disabled', true);
+                    }
+                });
+
+                $('#borrowForm').on('submit', function (e) {
+                    e.preventDefault();
+                    let dueBack = null;
+                    if ($('input[name="dueBackOption"]:checked').val() === 'manual') {
+                        dueBack = $('#borrowDueBack').val();
+                    } else {
+                        dueBack = /*[[${borrowDueBackDefault}]]*/ '';
+                    }
+
+                    const payload = {
+                        instanceId: $('#borrowInstanceId').val(),
+                        userId: $('#borrowUserId').val(),
+                        dueBack: dueBack
+                    };
+
+                    $.ajax({
+                        url: /*[[@{/admin/catalog/copy/borrow}]]*/ '/admin/catalog/copy/borrow',
+                        type: 'POST',
+                        data: payload,
+                        success: function () {
+                            alert('借閱成功！');
+                            location.reload();
+                        },
+                        error: function (xhr) {
+                            alert('借閱失敗：' + xhr.responseText);
+                        }
+                    });
+                });
+
+                $('#reserveForm').on('submit', function (e) {
+                    e.preventDefault();
+                    const payload = {
+                        instanceId: $('#reserveInstanceId').val(),
+                        userId: $('#reserveUserId').val(),
+                        reserveDate: $('#reserveDate').val()
+                    };
+
+                    $.ajax({
+                        url: /*[[@{/admin/catalog/copy/reserve}]]*/ '/admin/catalog/copy/reserve',
+                        type: 'POST',
+                        data: payload,
+                        success: function () {
+                            alert('預約成功！');
+                            location.reload();
+                        },
+                        error: function (xhr) {
+                            alert('預約失敗：' + xhr.responseText);
+                        }
+                    });
+                });
+
+                // 發送單一通知信
+                $('.btn-send-email').on('click', function () {
+                    const instanceId = $(this).data('instance-id');
+                    if (!confirm('確定要發送通知信嗎？')) return;
+
+                    $.ajax({
+                        url: /*[[@{/admin/notifications/send-email}]]*/ '/admin/notifications/send-email',
+                        type: 'POST',
+                        data: { instanceId: instanceId },
+                        success: function () {
+                            alert('通知信已發送！');
+                        },
+                        error: function (xhr) {
+                            alert('發送失敗：' + xhr.responseText);
+                        }
+                    });
+                });
+
+                // 發送所有通知信
+                $('#btn-send-all').on('click', function () {
+                    if (!confirm('確定要一次發送所有到期通知信嗎？')) return;
+
+                    $.ajax({
+                        url: /*[[@{/admin/notifications/send-all}]]*/ '/admin/notifications/send-all',
+                        type: 'POST',
+                        success: function (response) {
+                            alert(response);
+                        },
+                        error: function (xhr) {
+                            alert('發送失敗：' + xhr.responseText);
+                        }
+                    });
+                });
+
+                // 狀態切換事件
+                $('.status-badge').on('click', function () {
+                    const instanceId = $(this).data('instance-id');
+                    const currentStatus = $(this).data('status');
+                    $('#statusInstanceId').val(instanceId);
+                    $('#newStatusSelect').val(currentStatus);
+                    $('#adminPassword').val('');
+
+                    // 初始判斷是否顯示日期：只要不是 "Available" (a) 就顯示
+                    if (currentStatus !== 'a') {
+                        $('#statusDueBackGroup').show();
+                    } else {
+                        $('#statusDueBackGroup').hide();
+                    }
+
+                    $('#statusModal').modal('show');
+                });
+
+                $('#newStatusSelect').on('change', function () {
+                    if ($(this).val() !== 'a') {
+                        $('#statusDueBackGroup').show();
+                    } else {
+                        $('#statusDueBackGroup').hide();
+                    }
+                });
+
+                $('#statusUpdateForm').on('submit', function (e) {
+                    e.preventDefault();
+                    const payload = {
+                        instanceId: $('#statusInstanceId').val(),
+                        status: $('#newStatusSelect').val(),
+                        dueBack: $('#statusDueBack').val() || null,
+                        password: $('#adminPassword').val()
+                    };
+
+                    $.ajax({
+                        url: /*[[@{/admin/catalog/copy/update-status}]]*/ '/admin/catalog/copy/update-status',
+                        type: 'POST',
+                        data: payload,
+                        success: function () {
+                            alert('狀態更新成功！');
+                            location.reload();
+                        },
+                        error: function (xhr) {
+                            alert(xhr.responseText || '更新失敗，請檢查密碼是否正確。');
+                        }
+                    });
+                });
+            });
+        </script>
+    </div>
+</body>
+
+</html>

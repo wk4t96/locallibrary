@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+    layout:decorate="~{layout}">
+
+<head>
+    <title>角色管理</title>
+</head>
+
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>角色權限管理</h2>
+            <a href="/admin" class="btn btn-outline-secondary">返回 Dashboard</a>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body p-0">
+                <table class="table table-hover mb-0 align-middle" id="usersTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th onclick="sortTableGeneric('usersTable', 0)" style="cursor: pointer;">
+                                ID <i class="bi bi-arrow-down-up small text-muted"></i>
+                            </th>
+                            <th onclick="sortTableGeneric('usersTable', 1)" style="cursor: pointer;">
+                                使用者帳號 <i class="bi bi-arrow-down-up small text-muted"></i>
+                            </th>
+                            <th onclick="sortTableGeneric('usersTable', 2)" style="cursor: pointer;">
+                                Email <i class="bi bi-arrow-down-up small text-muted"></i>
+                            </th>
+                            <th onclick="sortTableGeneric('usersTable', 3)" style="cursor: pointer;">
+                                目前角色 <i class="bi bi-arrow-down-up small text-muted"></i>
+                            </th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="user : ${users.content}">
+                            <td th:text="${user.id}">1</td>
+                            <td th:text="${user.username}">User</td>
+                            <td th:text="${user.email}">user@example.com</td>
+                            <td>
+                                <span class="badge rounded-pill"
+                                    th:classappend="${user.role == 'ROLE_ADMIN'} ? 'bg-danger' : 'bg-success'"
+                                    th:text="${user.role}">ROLE_USER</span>
+                            </td>
+                            <td>
+                                <div class="d-flex gap-2">
+                                    <form action="#" th:action="@{/admin/update-role}" method="post"
+                                        style="display:inline;">
+                                        <input type="hidden" name="userId" th:value="${user.id}" />
+                                        <button type="submit" class="btn btn-sm btn-warning"
+                                            onclick="return confirm('確定要切換此使用者的角色嗎？')">
+                                            切換角色
+                                        </button>
+                                    </form>
+
+                                    <!-- Delete Button (Triggers Modal) -->
+                                    <button type="button" class="btn btn-sm btn-outline-danger" th:if="${user.id != 1}"
+                                        th:onclick="'confirmDelete(' + ${user.id} + ')'">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        <tr th:if="${users.empty}">
+                            <td colspan="5" class="text-center py-4">目前沒有使用者</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Delete Confirmation Modal -->
+        <div class="modal fade" id="deleteConfirmModal" tabindex="-1" aria-labelledby="deleteModalLabel"
+            aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <form action="#" th:action="@{/admin/delete-role}" method="post">
+                        <div class="modal-header">
+                            <h5 class="modal-title" id="deleteModalLabel">確認刪除使用者</h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="alert alert-warning">
+                                <i class="bi bi-exclamation-triangle-fill"></i> 警告：刪除使用者將會：
+                                <ul class="mb-0 mt-2">
+                                    <li>刪除該使用者的所有預約。</li>
+                                    <li>保留借閱紀錄但移除連結。</li>
+                                    <li><strong>自動重新排序後續使用者的 ID。</strong></li>
+                                </ul>
+                                <br>
+                                建議先將該使用者的借閱與預約紀錄移除，再刪除該帳號。
+                            </div>
+                            <div class="mb-3">
+                                <label for="adminPassword" class="form-label">請輸入管理員密碼以確認刪除：</label>
+                                <input type="password" class="form-control" id="adminPassword" name="password" required>
+                                <input type="hidden" id="deleteUserId" name="userId">
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">取消</button>
+                            <button type="submit" class="btn btn-danger">確認刪除</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        <nav aria-label="Page navigation" class="mt-4" th:if="${users.totalPages > 0}">
+            <ul class="pagination justify-content-center">
+                <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                    <a class="page-link" th:href="@{/admin/set-roles(page=${currentPage - 1})}">上一頁</a>
+                </li>
+                <li class="page-item" th:each="i : ${#numbers.sequence(0, users.totalPages - 1)}"
+                    th:classappend="${currentPage == i} ? 'active'">
+                    <a class="page-link" th:href="@{/admin/set-roles(page=${i})}" th:text="${i + 1}">1</a>
+                </li>
+                <li class="page-item" th:classappend="${currentPage == users.totalPages - 1} ? 'disabled'">
+                    <a class="page-link" th:href="@{/admin/set-roles(page=${currentPage + 1})}">下一頁</a>
+                </li>
+            </ul>
+        </nav>
+        <div layout:fragment="js-and-css">
+            <script th:inline="javascript">
+                function confirmDelete(userId) {
+                    document.getElementById('deleteUserId').value = userId;
+                    document.getElementById('adminPassword').value = ''; // Clear password field
+                    var modal = new bootstrap.Modal(document.getElementById('deleteConfirmModal'));
+                    modal.show();
+                }
+            </script>
+        </div>
+</body>
+
+</html>

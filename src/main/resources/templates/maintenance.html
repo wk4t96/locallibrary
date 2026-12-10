@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+    layout:decorate="~{layout.html}">
+
+<head>
+    <meta charset="UTF-8">
+    <title>會員資料維護</title>
+    <link rel="icon" href="data:,">
+    <link rel="stylesheet" href="/css/style.css">
+    <!-- 導入小圖示 -->
+    <script src="/js/password-toggle.js"></script>
+</head>
+
+<div layout:fragment="content">
+    <div class="container">
+        <h2>會員資料維護</h2>
+
+        <div th:if="${error}" style="color:red;">
+            <p th:text="${error}"></p>
+        </div>
+
+        <div th:if="${success}" style="color:green;">
+            <p th:text="${success}"></p>
+            <script th:inline="javascript">
+                /*<![CDATA[*/
+                alert(/*[[${success}]]*/ 'Success');
+                /*]]>*/
+            </script>
+        </div>
+
+        <div class="maintenance-section"
+            style="margin-bottom: 40px; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+            <h5>更改密碼</h5>
+            <form th:action="@{/maintenance/change-password}" method="post">
+                <div class="password-field">
+                    <label>舊密碼：</label>
+                    <div class="input-group">
+                        <input type="password" name="oldPassword" required>
+                        <span class="toggle-password" title="顯示/隱藏密碼"></span>
+                    </div>
+                </div>
+
+                <div class="password-field">
+                    <label>新密碼：</label>
+                    <div class="input-group">
+                        <input type="password" name="newPassword" required>
+                        <span class="toggle-password" title="顯示/隱藏密碼"></span>
+                    </div>
+                </div>
+
+                <div class="password-field">
+                    <label>確認新密碼：</label>
+                    <div class="input-group">
+                        <input type="password" name="confirmPassword" required>
+                        <span class="toggle-password" title="顯示/隱藏密碼"></span>
+                    </div>
+                </div>
+
+                <button type="submit" style="margin-top: 20px;">更新密碼</button>
+            </form>
+        </div>
+
+        <div class="maintenance-section" style="padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
+            <h5>變更 Email</h5>
+            <p>目前 Email: <strong th:text="${user != null ? user.email : '載入中...'}">example@email.com</strong></p>
+            <form id="changeEmailForm" th:action="@{/maintenance/change-email}" method="post">
+                <div class="form-group">
+                    <label>新 Email：</label>
+                    <input type="email" id="newEmail" name="newEmail" class="form-control" placeholder="輸入新的電子郵件"
+                        required th:value="${submittedEmail}"
+                        style="max-width: 300px; display: block; margin-top: 5px;">
+                </div>
+
+                <!-- 驗證碼區塊 (初始隱藏) -->
+                <div id="verificationSection" style="display: none; margin-top: 20px;">
+                    <div class="form-group">
+                        <label>請輸入驗證碼：</label>
+                        <input type="text" name="verificationCode" class="form-control" placeholder="6位數驗證碼" required
+                            style="max-width: 300px; display: block; margin-top: 5px;">
+                    </div>
+                </div>
+
+                <!-- 訊息顯示區 -->
+                <p id="verificationMessage" style="color: green; margin-top: 10px; display: none;"></p>
+
+                <!-- 更新 Email 按鈕 (第一步：發送驗證碼) -->
+                <button type="button" id="sendCodeBtn" style="margin-top: 20px;" onclick="sendVerificationCode()">更新
+                    Email (發送驗證碼)</button>
+
+                <!-- 送出驗證碼按鈕 (第二步：確認更改) -->
+                <button type="submit" id="submitCodeBtn" style="margin-top: 20px; display: none;">送出驗證碼</button>
+
+                <!-- 錯誤訊息 (Inline) -->
+                <p th:if="${emailError != null and showVerification == true}" th:text="${emailError}"
+                    style="color: red; margin-top: 10px;"></p>
+                <p th:if="${emailSuccess != null}" th:text="${emailSuccess}" style="color: green; margin-top: 10px;">
+                </p>
+            </form>
+
+            <script th:inline="javascript">
+                /*<![CDATA[*/
+                // Check if we need to restore verification state
+                var showVerification = /*[[${showVerification}]]*/ false;
+                var countdownInterval;
+
+                if (showVerification) {
+                    document.getElementById("verificationSection").style.display = "block";
+                    document.getElementById("submitCodeBtn").style.display = "inline-block";
+                    document.getElementById("sendCodeBtn").style.display = "none";
+                }
+
+                function formatTime(seconds) {
+                    var m = Math.floor(seconds / 60);
+                    var s = seconds % 60;
+                    return (m < 10 ? "0" + m : m) + ":" + (s < 10 ? "0" + s : s);
+                }
+
+                function startCountdown() {
+                    var timeLeft = 600; // 10 minutes in seconds
+                    var inputField = document.querySelector('input[name="verificationCode"]');
+
+                    // Initial display
+                    inputField.placeholder = "6位數驗證碼 ---> " + formatTime(timeLeft);
+
+                    // Clear any existing interval
+                    if (countdownInterval) clearInterval(countdownInterval);
+
+                    countdownInterval = setInterval(function () {
+                        timeLeft--;
+
+                        if (timeLeft >= 0) {
+                            inputField.placeholder = "6位數驗證碼 ---> " + formatTime(timeLeft);
+                        } else {
+                            // Timeout
+                            clearInterval(countdownInterval);
+
+                            // Reset UI
+                            document.getElementById("verificationSection").style.display = "none";
+                            document.getElementById("submitCodeBtn").style.display = "none";
+                            document.getElementById("sendCodeBtn").style.display = "inline-block";
+
+                            // Show timeout error
+                            var messageElement = document.getElementById("verificationMessage");
+                            messageElement.style.color = "red";
+                            messageElement.innerText = "已超時，需重新寄送驗證碼";
+                            messageElement.style.display = "block";
+
+                            // Reset input value and placeholder
+                            inputField.value = "";
+                            inputField.placeholder = "6位數驗證碼";
+                        }
+                    }, 1000);
+                }
+
+                function sendVerificationCode() {
+                    var email = document.getElementById("newEmail").value;
+                    var messageElement = document.getElementById("verificationMessage");
+
+                    if (!email) {
+                        alert("請先輸入新的 Email");
+                        return;
+                    }
+
+                    // 發送 AJax 請求
+                    fetch('/maintenance/send-verification-code?newEmail=' + encodeURIComponent(email), {
+                        method: 'POST'
+                    })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.success) {
+                                // 顯示驗證碼輸入框和送出按鈕
+                                document.getElementById("verificationSection").style.display = "block";
+                                document.getElementById("submitCodeBtn").style.display = "inline-block";
+                                document.getElementById("sendCodeBtn").style.display = "none";
+
+                                // 顯示成功訊息
+                                messageElement.style.color = "green";
+                                messageElement.innerText = "已發送驗證碼到您新的email"; // 您可以自訂設計，如加入提醒語...
+                                messageElement.style.display = "block";
+
+                                // Start countdown
+                                startCountdown();
+                            } else {
+                                // 顯示錯誤訊息
+                                messageElement.style.color = "red";
+                                messageElement.innerText = data.message;
+                                messageElement.style.display = "block";
+                            }
+                        })
+                        .catch(error => {
+                            console.error('Error:', error);
+                            messageElement.style.color = "red";
+                            messageElement.innerText = "發生錯誤，請稍後再試";
+                            messageElement.style.display = "block";
+                        });
+                }
+                /*]]>*/
+            </script>
+        </div>
+    </div>
+</div>
+
+</html>

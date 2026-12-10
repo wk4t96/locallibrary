@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+    layout:decorate="~{layout}">
+
+<head>
+    <title>Author Detail</title>
+</head>
+
+<body>
+    <div layout:fragment="content">
+        <h1>Author: <span th:text="${author.firstName + ' ' + author.lastName}">Author Name</span></h1>
+        <p>
+            <span th:text="${author.dateOfBirth}">Birth Date</span> -
+            <span th:text="${author.dateOfDeath != null ? author.dateOfDeath : ''}">Death Date</span>
+        </p>
+
+        <div style="margin-left:20px;margin-top:20px">
+            <h4>Books</h4>
+            <dl>
+                <div th:each="book : ${books.content}">
+                    <dt>
+                        <a th:href="@{|/catalog/book/${book.id}|}" th:text="${book.title}">Book Title</a>
+                    </dt>
+                    <dd th:text="${book.summary}">Book Summary</dd>
+                </div>
+                <p th:if="${books.empty}">This author has no books.</p>
+            </dl>
+        </div>
+    </div>
+</body>
+
+</html>

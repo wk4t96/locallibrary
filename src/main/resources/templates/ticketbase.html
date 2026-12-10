@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+    layout:decorate="~{layout}">
+
+<head>
+    <title>書目設定區</title>
+</head>
+
+<body>
+    <div layout:fragment="content">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2>書目管理與操作</h2>
+            <a th:href="@{/admin}" class="btn btn-outline-secondary">返回 Dashboard</a>
+        </div>
+
+        <div class="row">
+            <div class="col-md-3">
+                <div class="list-group">
+                    <a th:href="@{/admin/ticketbase(view='add-copy')}" class="list-group-item list-group-item-action"
+                        th:classappend="${view == 'add-copy'} ? 'active'">新增書籍副本</a>
+                    <a th:href="@{/admin/ticketbase(view='add-book')}" class="list-group-item list-group-item-action"
+                        th:classappend="${view == 'add-book'} ? 'active'">新增書目</a>
+                    <a th:href="@{/admin/ticketbase(view='copies')}" class="list-group-item list-group-item-action"
+                        th:classappend="${view == 'copies'} ? 'active'">書籍副本清單與操作</a>
+                    <a th:href="@{/admin/ticketbase(view='books')}" class="list-group-item list-group-item-action"
+                        th:classappend="${view == 'books' || view == null} ? 'active'">書目列表</a>
+                    <a th:href="@{/admin/ticketbase(view='authors')}" class="list-group-item list-group-item-action"
+                        th:classappend="${view == 'authors'} ? 'active'">作者列表</a>
+                    <a th:href="@{/admin/ticketbase(view='genres')}" class="list-group-item list-group-item-action"
+                        th:classappend="${view == 'genres'} ? 'active'">類別列表</a>
+                    <a th:href="@{/admin/ticketbase(view='languages')}" class="list-group-item list-group-item-action"
+                        th:classappend="${view == 'languages'} ? 'active'">語言列表</a>
+                </div>
+            </div>
+
+            <div class="col-md-9">
+                <!-- Add Book Copy View -->
+                <div th:if="${view == 'add-copy'}">
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-light">
+                            <h5 class="mb-0">新增書籍副本</h5>
+                        </div>
+                        <div class="card-body">
+                            <form th:action="@{/admin/ticketbase/copy/add}" method="post" class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="bookId" class="form-label">Book</label>
+                                    <select id="bookId" name="bookId" class="form-control" required>
+                                        <option value="">Select Book...</option>
+                                        <option th:each="book : ${books}" th:value="${book.id}" th:text="${book.title}">
+                                        </option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="imprint" class="form-label">Imprint</label>
+                                    <input type="text" class="form-control" id="imprint" name="imprint"
+                                        placeholder="Publisher and Date information" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="dueBack" class="form-label">Date when book available</label>
+                                    <input type="date" class="form-control" id="dueBack" name="dueBack" min="0001-01-01" max="9999-12-31">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="status" class="form-label">Status</label>
+                                    <select id="status" name="status" class="form-control" required>
+                                        <option value="a">Available</option>
+                                        <option value="d">Maintenance</option>
+                                    </select>
+                                </div>
+                                <div class="col-12 mt-3">
+                                    <button type="submit" class="btn btn-primary">Create Copy</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Add Book View -->
+                <div th:if="${view == 'add-book'}">
+                    <div class="card shadow-sm mb-4">
+                        <div class="card-header bg-light">
+                            <h5 class="mb-0">新增書目</h5>
+                        </div>
+                        <div class="card-body">
+                            <form th:action="@{/admin/ticketbase/add}" method="post" class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="title" class="form-label">書名 (Title)</label>
+                                    <input type="text" class="form-control" id="title" name="title" placeholder="輸入書名"
+                                        required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="isbn" class="form-label">ISBN</label>
+                                    <input type="text" class="form-control" id="isbn" name="isbn" placeholder="13碼 ISBN"
+                                        required>
+                                </div>
+                                <div class="col-12 mt-2">
+                                    <label for="summary" class="form-label">簡介 (Summary)</label>
+                                    <textarea class="form-control" id="summary" name="summary" rows="2"></textarea>
+                                </div>
+
+                                <div class="col-md-4 mt-2">
+                                    <label for="authorId" class="form-label">作者 (Author)</label>
+                                    <div class="input-group">
+                                        <select id="authorId" name="authorId" class="form-control">
+                                            <option value="">選擇作者...</option>
+                                            <option th:each="author : ${authors}" th:value="${author.id}"
+                                                th:text="${author.firstName + ' ' + author.lastName}"></option>
+                                        </select>
+                                        <div class="input-group-append">
+                                            <button class="btn btn-outline-secondary" type="button" data-toggle="modal"
+                                                data-target="#addAuthorModal">+</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4 mt-2">
+                                    <label for="languageId" class="form-label">語言 (Language)</label>
+                                    <div class="input-group">
+                                        <select id="languageId" name="languageId" class="form-control">
+                                            <option value="">選擇語言...</option>
+                                            <option th:each="lang : ${languages}" th:value="${lang.id}"
+                                                th:text="${lang.name}">
+                                            </option>
+                                        </select>
+                                        <div class="input-group-append">
+                                            <button class="btn btn-outline-secondary" type="button" data-toggle="modal"
+                                                data-target="#addLanguageModal">+</button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-4 mt-2">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <label class="form-label">類型 (Genre)</label>
+                                        <button class="btn btn-sm btn-outline-secondary mb-1" type="button"
+                                            data-toggle="modal" data-target="#addGenreModal">+</button>
+                                    </div>
+                                    <div class="card p-2" style="max-height: 100px; overflow-y: auto;" id="genreList">
+                                        <div class="form-check" th:each="genre : ${genres}">
+                                            <input class="form-check-input" type="checkbox" name="genreIds"
+                                                th:value="${genre.id}" th:id="${'genre-' + genre.id}">
+                                            <label class="form-check-label" th:for="${'genre-' + genre.id}"
+                                                th:text="${genre.name}">Genre</label>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-12 mt-3">
+                                    <button type="submit" class="btn btn-primary">加入書目</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Book Copies List View -->
+                <div th:if="${view == 'copies'}">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">書籍副本清單與操作</h5>
+                            <form th:action="@{/admin/ticketbase}" method="get" style="margin: 0;">
+                                <input type="hidden" name="view" value="copies" />
+                                <div class="input-group input-group-sm">
+                                    <input type="text" name="search" class="form-control" placeholder="Title 關鍵字查詢"
+                                        th:value="${search}">
+                                    <div class="input-group-append">
+                                        <button class="btn btn-outline-secondary" type="submit">
+                                            <i class="bi bi-search"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="bg-light px-3 py-2 border-bottom">
+                            <div class="d-flex align-items-start text-muted">
+                                <i class="bi bi-info-circle mr-2 mt-1"></i>
+                                <div>
+                                    <h6 class="mb-1 font-weight-bold" style="font-size: 0.9rem;">借閱/預約規範：</h6>
+                                    <ul class="mb-0 pl-3" style="font-size: 0.85rem;">
+                                        <li>同一位使用者若已借閱某本書籍，則不能再對同一本書籍作「預約」的操作。</li>
+                                        <li>每位使用者對「相同書名」的「借閱中」狀態不得超過 1 本，且對「相同書名」的「預約」狀態不得超過 1 本。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body p-0">
+                            <table class="table table-hover mb-0" id="copiesTable">
+                                <thead>
+                                    <tr>
+                                        <th onclick="sortTable('copiesTable', 0)" style="cursor: pointer;">
+                                            ID <i class="bi bi-arrow-down-up small text-muted"></i>
+                                        </th>
+                                        <th onclick="sortTable('copiesTable', 1)" style="cursor: pointer;">
+                                            Title <i class="bi bi-arrow-down-up small text-muted"></i>
+                                        </th>
+                                        <th onclick="sortTable('copiesTable', 2)" style="cursor: pointer;">
+                                            Status <i class="bi bi-arrow-down-up small text-muted"></i>
+                                        </th>
+                                        <th onclick="sortTable('copiesTable', 3)" style="cursor: pointer;">
+                                            Due day <i class="bi bi-arrow-down-up small text-muted"></i>
+                                        </th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="instance : ${bookInstances.content}">
+                                        <td th:text="${instance.id}">id</td>
+                                        <td>
+                                            <a th:if="${instance.book != null}"
+                                                th:href="@{|/catalog/book/${instance.book.id}|}"
+                                                th:text="${instance.book.title}">Title</a>
+                                            <span th:if="${instance.book == null}">Unknown</span>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex flex-wrap gap-1">
+                                                <button th:if="${instance.status == 'o'}"
+                                                    class="badge badge-info border-0" data-toggle="popover"
+                                                    data-trigger="focus" data-html="true" title="借閱資訊"
+                                                    th:data-content="'借閱者：' + ${instance.borrower != null ? instance.borrower.username : 'Unknown'} + '<br>應還日期：' + ${instance.dueBack}">
+                                                    On loan
+                                                </button>
+
+                                                <span th:if="${instance.status == 'a' and instance.reservation == null}"
+                                                    class="badge badge-success status-badge"
+                                                    th:data-instance-id="${instance.id}"
+                                                    th:data-status="${instance.status}"
+                                                    style="cursor: pointer;">Available</span>
+
+                                                <span th:if="${instance.status == 'd'}"
+                                                    class="badge badge-warning status-badge"
+                                                    th:data-instance-id="${instance.id}"
+                                                    th:data-status="${instance.status}"
+                                                    style="cursor: pointer;">Maintenance</span>
+
+                                                <button th:if="${instance.reservation != null}"
+                                                    class="badge badge-danger border-0" data-toggle="popover"
+                                                    data-trigger="focus" data-html="true" title="預約資訊"
+                                                    th:data-content="'預約者：' + ${instance.reservation.borrower.username} + '<br>預約日期：' + ${instance.reservation.reserveDate}">
+                                                    Reserved
+                                                </button>
+
+                                                <!-- Fallback for other statuses -->
+                                                <span
+                                                    th:if="${instance.status != 'o' and instance.status != 'a' and instance.status != 'd' and instance.status != 'r'}"
+                                                    class="badge badge-secondary status-badge"
+                                                    th:text="${instance.status}" th:data-instance-id="${instance.id}"
+                                                    th:data-status="${instance.status}" style="cursor: pointer;"></span>
+                                            </div>
+                                        </td>
+                                        <td
+                                            th:text="${(instance.status == 'o' or instance.status == 'd') ? instance.dueBack : (instance.reservation != null ? instance.reservation.reserveDate : '')}">
+                                            Due day</td>
+                                        <td>
+                                            <div class="d-flex gap-2">
+                                                <!-- Borrow Button (always show if available) -->
+                                                <button th:if="${instance.status == 'a'}"
+                                                    class="btn btn-primary btn-sm btn-borrow" data-toggle="modal"
+                                                    data-target="#borrowModal" th:data-instance-id="${instance.id}"
+                                                    data-action="borrow">
+                                                    Borrow
+                                                </button>
+
+                                                <!-- Issue Button (only if available and IS reserved) -->
+                                                <button
+                                                    th:if="${instance.status == 'a' and instance.reservation != null}"
+                                                    class="btn btn-success btn-sm btn-borrow" data-toggle="modal"
+                                                    data-target="#borrowModal" th:data-instance-id="${instance.id}"
+                                                    th:data-reserver-id="${instance.reservation.borrower.id}"
+                                                    data-action="issue">
+                                                    Issue
+                                                </button>
+
+                                                <!-- Reserve Button (for available, maintenance, on loan - AND NOT already reserved) -->
+                                                <button
+                                                    th:if="${instance.reservation == null and (instance.status == 'a' || instance.status == 'd' || instance.status == 'o')}"
+                                                    class="btn btn-info btn-sm btn-reserve" data-toggle="modal"
+                                                    data-target="#reserveModal" th:data-instance-id="${instance.id}">
+                                                    Reserve
+                                                </button>
+
+                                                <!-- Cancel Reservation Button -->
+                                                <form th:if="${instance.reservation != null}"
+                                                    th:action="@{/admin/ticketbase/copy/cancel-reservation}"
+                                                    method="post" onsubmit="return confirm('確定要取消此預約嗎？');">
+                                                    <input type="hidden" name="instanceId" th:value="${instance.id}" />
+                                                    <button type="submit"
+                                                        class="btn btn-secondary btn-sm">Cancel</button>
+                                                </form>
+
+                                                <!-- Return Button (only if on loan) -->
+                                                <form th:if="${instance.status == 'o'}"
+                                                    th:action="@{/admin/ticketbase/copy/return}" method="post"
+                                                    onsubmit="return confirm('確定要歸還此書嗎？');">
+                                                    <input type="hidden" name="instanceId" th:value="${instance.id}" />
+                                                    <button type="submit" class="btn btn-warning btn-sm">Return</button>
+                                                </form>
+
+                                                <form th:action="@{/admin/ticketbase/copy/delete}" method="post"
+                                                    onsubmit="return confirm('確定要刪除此副本嗎？');">
+                                                    <input type="hidden" name="id" th:value="${instance.id}" />
+                                                    <button type="submit" class="btn btn-danger btn-sm"><i
+                                                            class="bi bi-trash"></i></button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${bookInstances == null or bookInstances.empty}">
+                                        <td colspan="5" class="text-center text-muted">No copies found.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Books List View -->
+                <div th:if="${view == 'books' || view == null}">
+                    <div class="card shadow-sm">
+                        <div class="card-header bg-light d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">書目列表</h5>
+                            <span class="badge badge-secondary" th:if="${books != null}"
+                                th:text="${totalItems} + ' items'"></span>
+                        </div>
+                        <div class="card-body p-0">
+                            <table class="table table-hover mb-0" id="booksTable">
+                                <thead>
+                                    <tr>
+                                        <th onclick="sortTableGeneric('booksTable', 0)" style="cursor: pointer;">
+                                            書名 (Title) <i class="bi bi-arrow-down-up small text-muted"></i>
+                                        </th>
+                                        <th onclick="sortTableGeneric('booksTable', 1)" style="cursor: pointer;">
+                                            ISBN <i class="bi bi-arrow-down-up small text-muted"></i>
+                                        </th>
+                                        <th onclick="sortTableGeneric('booksTable', 2)" style="cursor: pointer;">
+                                            作者 (Author) <i class="bi bi-arrow-down-up small text-muted"></i>
+                                        </th>
+                                        <th onclick="sortTableGeneric('booksTable', 3)" style="cursor: pointer;">
+                                            類型 (Genre) <i class="bi bi-arrow-down-up small text-muted"></i>
+                                        </th>
+                                        <th onclick="sortTableGeneric('booksTable', 4)" style="cursor: pointer;">
+                                            語言 (Language) <i class="bi bi-arrow-down-up small text-muted"></i>
+                                        </th>
+                                        <th>管理</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="book : ${books.content}">
+                                        <td>
+                                            <a th:href="@{|/catalog/book/${book.id}|}" th:text="${book.title}"
+                                                data-toggle="tooltip" th:title="${book.summary}">Title</a>
+                                        </td>
+                                        <td th:text="${book.isbn}">isbn</td>
+                                        <td>
+                                            <a th:if="${book.author != null}"
+                                                th:href="@{/admin/ticketbase(view='books', authorId=${book.author.id})}"
+                                                th:text="${book.author.firstName + ' ' + book.author.lastName}">Author</a>
+                                            <span th:if="${book.author == null}" class="text-muted">Unknown</span>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex flex-wrap gap-1">
+                                                <a th:each="genre : ${book.genres}"
+                                                    th:href="@{/admin/ticketbase(view='books', genreId=${genre.id})}"
+                                                    class="badge text-decoration-none"
+                                                    th:classappend="'genre-badge-' + (${genre.id} % 9)"
+                                                    th:text="${genre.name}">Genre</a>
+                                                <span th:if="${#lists.isEmpty(book.genres)}" class="text-muted">-</span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <a th:if="${book.language != null}"
+                                                th:href="@{/admin/ticketbase(view='books', languageId=${book.language.id})}"
+                                                th:text="${book.language.name}">Language</a>
+                                            <span th:if="${book.language == null}" class="text-muted">-</span>
+                                        </td>
+                                        <td>
+                                            <button class="btn btn-danger btn-sm btn-delete-book"
+                                                th:data-id="${book.id}">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    <tr th:if="${books == null or books.empty}">
+                                        <td colspan="7" class="text-center text-muted py-4">
+                                            尚未有書目資料或找不到相符項目。
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Authors View -->
+                <div th:if="${view == 'authors'}">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4>All authors</h4>
+                        <button class="btn btn-primary btn-sm" data-toggle="modal" data-target="#addAuthorModal">Add
+                            Author</button>
+                    </div>
+                    <div class="card shadow-sm">
+                        <div class="card-body p-0">
+                            <table class="table table-hover mb-0" id="authorsTable">
+                                <thead>
+                                    <tr>
+                                        <th onclick="sortTableGeneric('authorsTable', 0)" style="cursor: pointer;">
+                                            Author Name <i class="bi bi-arrow-down-up small text-muted"></i>
+                                        </th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="author : ${authors.content}">
+                                        <td>
+                                            <a th:href="@{/admin/ticketbase(view='books', authorId=${author.id})}"
+                                                th:text="${author.firstName + ' ' + author.lastName}">Author Name</a>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex gap-2">
+                                                <button class="btn btn-outline-primary btn-sm btn-edit-author"
+                                                    th:data-id="${author.id}" th:data-first-name="${author.firstName}"
+                                                    th:data-last-name="${author.lastName}"
+                                                    th:data-birth="${author.dateOfBirth}"
+                                                    th:data-death="${author.dateOfDeath}">
+                                                    <i class="bi bi-pencil"></i> 修正資料
+                                                </button>
+                                                <button class="btn btn-danger btn-sm btn-delete-author"
+                                                    th:data-id="${author.id}"><i class="bi bi-trash"></i></button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Genres View -->
+                <div th:if="${view == 'genres'}">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4>All genres</h4>
+                        <button class="btn btn-primary btn-sm" data-toggle="modal" data-target="#addGenreModal">Add
+                            Genre</button>
+                    </div>
+                    <div class="card shadow-sm">
+                        <div class="card-body p-0">
+                            <table class="table table-hover mb-0" id="genresTable">
+                                <thead>
+                                    <tr>
+                                        <th onclick="sortTableGeneric('genresTable', 0)" style="cursor: pointer;">
+                                            Genre Name <i class="bi bi-arrow-down-up small text-muted"></i>
+                                        </th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="genre : ${genres.content}">
+                                        <td>
+                                            <a th:href="@{/admin/ticketbase(view='books', genreId=${genre.id})}"
+                                                class="badge text-decoration-none"
+                                                th:classappend="'genre-badge-' + (${genre.id} % 9)"
+                                                th:text="${genre.name}">Genre Name</a>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex gap-2">
+                                                <button class="btn btn-outline-primary btn-sm btn-edit-genre"
+                                                    th:data-id="${genre.id}" th:data-name="${genre.name}">
+                                                    <i class="bi bi-pencil"></i> 修正資料
+                                                </button>
+                                                <button class="btn btn-danger btn-sm btn-delete-genre"
+                                                    th:data-id="${genre.id}"><i class="bi bi-trash"></i></button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Languages View -->
+                <div th:if="${view == 'languages'}">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4>All languages</h4>
+                        <button class="btn btn-primary btn-sm" data-toggle="modal" data-target="#addLanguageModal">Add
+                            Language</button>
+                    </div>
+                    <div class="card shadow-sm">
+                        <div class="card-body p-0">
+                            <table class="table table-hover mb-0" id="languagesTable">
+                                <thead>
+                                    <tr>
+                                        <th onclick="sortTableGeneric('languagesTable', 0)" style="cursor: pointer;">
+                                            Language Name <i class="bi bi-arrow-down-up small text-muted"></i>
+                                        </th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="lang : ${languages.content}">
+                                        <td>
+                                            <a th:href="@{/admin/ticketbase(view='books', languageId=${lang.id})}"
+                                                th:text="${lang.name}">Language Name</a>
+                                        </td>
+                                        <td>
+                                            <div class="d-flex gap-2">
+                                                <button class="btn btn-outline-primary btn-sm btn-edit-language"
+                                                    th:data-id="${lang.id}" th:data-name="${lang.name}">
+                                                    <i class="bi bi-pencil"></i> 修正資料
+                                                </button>
+                                                <button class="btn btn-danger btn-sm btn-delete-language"
+                                                    th:data-id="${lang.id}"><i class="bi bi-trash"></i></button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+
+            </div>
+        </div>
+
+        <div class="modal fade" id="addAuthorModal" tabindex="-1" role="dialog" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">新增作者</h5>
+                        <button type="button" class="close" data-dismiss="modal">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="addAuthorForm">
+                            <div class="form-group">
+                                <label>名 (First Name)</label>
+                                <input type="text" class="form-control" id="authorFirstName" required>
+                            </div>
+                            <div class="form-group">
+                                <label>姓 (Last Name)</label>
+                                <input type="text" class="form-control" id="authorLastName" required>
+                            </div>
+                            <div class="form-group">
+                                <label>出生日期</label>
+                                <input type="date" class="form-control" id="authorBirthDate" min="0001-01-01" max="9999-12-31">
+                            </div>
+                            <div class="form-group">
+                                <label>過世日期</label>
+                                <input type="date" class="form-control" id="authorDeathDate" min="0001-01-01" max="9999-12-31">
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                        <button type="button" class="btn btn-primary" id="btnSaveAuthor">儲存</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="addLanguageModal" tabindex="-1" role="dialog" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">新增語言</h5><button type="button" class="close"
+                            data-dismiss="modal">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="addLanguageForm"><input type="text" class="form-control" id="languageName"
+                                placeholder="語言名稱" required></form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                        <button type="button" class="btn btn-primary" id="btnSaveLanguage">儲存</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="addGenreModal" tabindex="-1" role="dialog" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">新增類型</h5><button type="button" class="close"
+                            data-dismiss="modal">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="addGenreForm"><input type="text" class="form-control" id="genreName"
+                                placeholder="類型名稱" required></form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                        <button type="button" class="btn btn-primary" id="btnSaveGenre">儲存</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Edit Entity Modals -->
+        <div class="modal fade" id="editAuthorModal" tabindex="-1" role="dialog" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">修正作者資料</h5>
+                        <button type="button" class="close" data-dismiss="modal">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="editAuthorForm">
+                            <input type="hidden" id="editAuthorId">
+                            <div class="form-group">
+                                <label>名 (First Name)</label>
+                                <input type="text" class="form-control" id="editAuthorFirstName" required>
+                            </div>
+                            <div class="form-group">
+                                <label>姓 (Last Name)</label>
+                                <input type="text" class="form-control" id="editAuthorLastName" required>
+                            </div>
+                            <div class="form-group">
+                                <label>出生日期</label>
+                                <input type="date" class="form-control" id="editAuthorBirthDate" min="0001-01-01" max="9999-12-31">
+                            </div>
+                            <div class="form-group">
+                                <label>過世日期</label>
+                                <input type="date" class="form-control" id="editAuthorDeathDate" min="0001-01-01" max="9999-12-31">
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                        <button type="button" class="btn btn-primary" id="btnUpdateAuthor">更新</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="editLanguageModal" tabindex="-1" role="dialog" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">修正語言資料</h5>
+                        <button type="button" class="close" data-dismiss="modal">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="editLanguageForm">
+                            <input type="hidden" id="editLanguageId">
+                            <div class="form-group">
+                                <label>語言名稱</label>
+                                <input type="text" class="form-control" id="editLanguageName" required>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                        <button type="button" class="btn btn-primary" id="btnUpdateLanguage">更新</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="editGenreModal" tabindex="-1" role="dialog" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">修正類型資料</h5>
+                        <button type="button" class="close" data-dismiss="modal">&times;</button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="editGenreForm">
+                            <input type="hidden" id="editGenreId">
+                            <div class="form-group">
+                                <label>類型名稱</label>
+                                <input type="text" class="form-control" id="editGenreName" required>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                        <button type="button" class="btn btn-primary" id="btnUpdateGenre">更新</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="borrowModal" tabindex="-1" role="dialog" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">借書操作</h5>
+                        <button type="button" class="close" data-dismiss="modal">&times;</button>
+                    </div>
+                    <form id="borrowForm">
+                        <div class="modal-body">
+                            <input type="hidden" id="borrowInstanceId" name="instanceId">
+                            <input type="hidden" id="borrowActionType" name="actionType">
+                            <div class="form-group">
+                                <label for="borrowUserId">選擇借閱者</label>
+                                <select id="borrowUserId" name="userId" class="form-control" required>
+                                    <option value="">選擇使用者...</option>
+                                    <option th:each="user : ${users}" th:value="${user.id}" th:text="${user.username}">
+                                        User
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="form-group mt-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="dueBackOption"
+                                        id="dueBackOptionDefault" value="default" checked>
+                                    <label class="form-check-label" for="dueBackOptionDefault">
+                                        預設"借書"期間為一個月，應還日期為：<span
+                                            th:text="${#temporals.format(borrowDueBackDefault, 'yyyy/MM/dd')}"></span>
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="dueBackOption"
+                                        id="dueBackOptionManual" value="manual">
+                                    <label class="form-check-label" for="dueBackOptionManual">
+                                        自訂應還日期：
+                                    </label>
+                                </div>
+                                <input type="date" id="borrowDueBack" name="dueBack" class="form-control mt-2"
+                                    min="0001-01-01" max="9999-12-31"
+                                    th:value="${#temporals.format(borrowDueBackDefault, 'yyyy-MM-dd')}" disabled>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="submit" class="btn btn-primary">確認借出</button>
+                            <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="statusModal" tabindex="-1" role="dialog" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">變更書籍狀態</h5>
+                        <button type="button" class="close" data-dismiss="modal">&times;</button>
+                    </div>
+                    <form id="statusUpdateForm">
+                        <div class="modal-body">
+                            <input type="hidden" id="statusInstanceId" name="instanceId">
+                            <div class="form-group">
+                                <label for="newStatusSelect">新狀態</label>
+                                <select id="newStatusSelect" name="status" class="form-control" required>
+                                    <option value="a">Available</option>
+                                    <option value="d">Maintenance</option>
+                                </select>
+                            </div>
+                            <!-- Added Date Picker for Status Update -->
+                            <div class="form-group mt-3" id="statusDueBackGroup" style="display: none;">
+                                <label for="statusDueBack">Date when book available</label>
+                                <input type="date" id="statusDueBack" name="dueBack" class="form-control" min="0001-01-01" max="9999-12-31">
+                            </div>
+                            <div class="form-group mt-3">
+                                <label for="adminPassword">管理員密碼驗證</label>
+                                <input type="password" id="adminPassword" name="password" class="form-control"
+                                    placeholder="輸入管理員登入密碼" required>
+                                <small class="form-text text-muted">(更改狀態需要管理員密碼驗證)</small>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                            <button type="submit" class="btn btn-primary">確認更改</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="reserveModal" tabindex="-1" role="dialog" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">預約書籍</h5>
+                        <button type="button" class="close" data-dismiss="modal">&times;</button>
+                    </div>
+                    <form id="reserveForm">
+                        <div class="modal-body">
+                            <input type="hidden" id="reserveInstanceId" name="instanceId">
+                            <div class="form-group">
+                                <label for="reserveUserId">選擇預約者</label>
+                                <select id="reserveUserId" name="userId" class="form-control" required>
+                                    <option value="">選擇使用者...</option>
+                                    <option th:each="user : ${users}" th:value="${user.id}" th:text="${user.username}">
+                                        User
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="form-group mt-3">
+                                <label for="reserveDate">預約日期</label>
+                                <input type="date" id="reserveDate" name="reserveDate" class="form-control"
+                                    min="0001-01-01" max="9999-12-31"
+                                    th:value="${#temporals.format(#temporals.createNow(), 'yyyy-MM-dd')}" required>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                            <button type="submit" class="btn btn-primary">確認預約</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div layout:fragment="js-and-css">
+        <script th:inline="javascript">
+            $(document).ready(function () {
+                // Initialize Bootstrap popovers
+                $('[data-toggle="popover"]').popover();
+
+                // 1. 全域 AJAX 設定：解決 Spring Security 403 問題
+                const token = $("meta[name='_csrf']").attr("content");
+                const header = $("meta[name='_csrf_header']").attr("content");
+
+                $(document).ajaxSend(function (e, xhr, options) {
+                    if (header && token) {
+                        xhr.setRequestHeader(header, token);
+                    }
+                });
+
+                // 2. 綁定按鈕事件
+                $('#btnSaveAuthor').on('click', submitAuthor);
+                $('#btnSaveLanguage').on('click', submitLanguage);
+                $('#btnSaveGenre').on('click', submitGenre);
+
+                // Update Entity Actions
+                $('#btnUpdateAuthor').on('click', updateAuthor);
+                $('#btnUpdateLanguage').on('click', updateLanguage);
+                $('#btnUpdateGenre').on('click', updateGenre);
+
+                // Populate Edit Modals
+                $(document).on('click', '.btn-edit-author', function () {
+                    $('#editAuthorId').val($(this).data('id'));
+                    $('#editAuthorFirstName').val($(this).data('first-name'));
+                    $('#editAuthorLastName').val($(this).data('last-name'));
+                    $('#editAuthorBirthDate').val($(this).data('birth'));
+                    $('#editAuthorDeathDate').val($(this).data('death'));
+                    $('#editAuthorModal').modal('show');
+                });
+
+                $(document).on('click', '.btn-edit-language', function () {
+                    $('#editLanguageId').val($(this).data('id'));
+                    $('#editLanguageName').val($(this).data('name'));
+                    $('#editLanguageModal').modal('show');
+                });
+
+                $(document).on('click', '.btn-edit-genre', function () {
+                    $('#editGenreId').val($(this).data('id'));
+                    $('#editGenreName').val($(this).data('name'));
+                    $('#editGenreModal').modal('show');
+                });
+
+                // 3. 綁定借書彈窗資料
+                $(document).on('click', '.btn-borrow', function () {
+                    const instanceId = $(this).data('instance-id');
+                    const reserverId = $(this).data('reserver-id');
+                    const action = $(this).data('action');
+                    $('#borrowInstanceId').val(instanceId);
+                    $('#borrowActionType').val(action);
+
+                    // 如果有預約者 ID（即 Issue 按鈕），自動選取該使用者
+                    if (reserverId) {
+                        $('#borrowUserId').val(reserverId);
+                    } else {
+                        $('#borrowUserId').val(''); // 否則清空選擇
+                    }
+                });
+
+                // 綁定預約彈窗資料
+                $('.btn-reserve').on('click', function () {
+                    const instanceId = $(this).data('instance-id');
+                    $('#reserveInstanceId').val(instanceId);
+                });
+
+                // 綁定預約表單 AJAX 提交
+                $('#reserveForm').on('submit', function (e) {
+                    e.preventDefault();
+                    const payload = {
+                        instanceId: $('#reserveInstanceId').val(),
+                        userId: $('#reserveUserId').val(),
+                        reserveDate: $('#reserveDate').val()
+                    };
+
+                    $.ajax({
+                        url: /*[[@{/admin/ticketbase/copy/reserve}]]*/ '/admin/ticketbase/copy/reserve',
+                        type: 'POST',
+                        data: payload,
+                        success: function () {
+                            alert('預約成功！');
+                            location.reload();
+                        },
+                        error: function (xhr) {
+                            alert('預約失敗：' + (xhr.responseText || '未知錯誤'));
+                        }
+                    });
+                });
+
+                $('input[name="dueBackOption"]').on('change', function () {
+                    if ($(this).val() === 'manual') {
+                        $('#borrowDueBack').prop('disabled', false).prop('required', true);
+                    } else {
+                        $('#borrowDueBack').prop('disabled', true).prop('required', false);
+                    }
+                });
+
+                // 綁定借書表單 AJAX 提交
+                $('#borrowForm').on('submit', function (e) {
+                    e.preventDefault();
+
+                    // 檢查是否是手動模式，如果是手動模式則需要驗證日期。
+                    // 原本 HTML 有 required，但在 AJAX 提交時我們手動採集資料。
+                    const payload = {
+                        instanceId: $('#borrowInstanceId').val(),
+                        userId: $('#borrowUserId').val(),
+                        dueBack: $('#borrowDueBack').val(),
+                        actionType: $('#borrowActionType').val()
+                    };
+
+                    $.ajax({
+                        url: /*[[@{/admin/ticketbase/copy/borrow}]]*/ '/admin/ticketbase/copy/borrow',
+                        type: 'POST',
+                        data: payload,
+                        success: function () {
+                            alert('借書成功！');
+                            location.reload();
+                        },
+                        error: function (xhr) {
+                            alert('借閱失敗：' + xhr.responseText || '未知錯誤');
+                        }
+                    });
+                });
+
+                // 4. 綁定刪除事件
+                $('.btn-delete-book').on('click', function () {
+                    const id = $(this).data('id');
+                    deleteBook(id);
+                });
+                $('.btn-delete-author').on('click', function () {
+                    const id = $(this).data('id');
+                    deleteAuthor(id);
+                });
+                $('.btn-delete-language').on('click', function () {
+                    const id = $(this).data('id');
+                    deleteLanguage(id);
+                });
+                $('.btn-delete-genre').on('click', function () {
+                    const id = $(this).data('id');
+                    deleteGenre(id);
+                });
+
+                // 5. 狀態切換事件
+                $('.status-badge').on('click', function () {
+                    const instanceId = $(this).data('instance-id');
+                    const currentStatus = $(this).data('status');
+                    $('#statusInstanceId').val(instanceId);
+                    $('#newStatusSelect').val(currentStatus);
+                    $('#adminPassword').val('');
+
+                    // 初始判斷是否顯示日期：只要不是 "Available" (a) 就顯示
+                    if (currentStatus !== 'a') {
+                        $('#statusDueBackGroup').show();
+                    } else {
+                        $('#statusDueBackGroup').hide();
+                    }
+
+                    $('#statusModal').modal('show');
+                });
+
+                $('#newStatusSelect').on('change', function () {
+                    if ($(this).val() !== 'a') {
+                        $('#statusDueBackGroup').show();
+                    } else {
+                        $('#statusDueBackGroup').hide();
+                    }
+                });
+
+                $('#statusUpdateForm').on('submit', function (e) {
+                    e.preventDefault();
+                    const payload = {
+                        instanceId: $('#statusInstanceId').val(),
+                        status: $('#newStatusSelect').val(),
+                        dueBack: $('#statusDueBack').val() || null,
+                        password: $('#adminPassword').val()
+                    };
+
+                    $.ajax({
+                        url: /*[[@{/admin/ticketbase/copy/update-status}]]*/ '/admin/ticketbase/copy/update-status',
+                        type: 'POST',
+                        data: payload,
+                        success: function () {
+                            alert('狀態更新成功！');
+                            location.reload();
+                        },
+                        error: function (xhr) {
+                            alert(xhr.responseText || '更新失敗，請檢查密碼是否正確。');
+                        }
+                    });
+                });
+            });
+
+            function submitAuthor() {
+                const payload = {
+                    firstName: $('#authorFirstName').val(),
+                    lastName: $('#authorLastName').val(),
+                    dateOfBirth: $('#authorBirthDate').val() || null,
+                    dateOfDeath: $('#authorDeathDate').val() || null
+                };
+
+                if (!payload.firstName || !payload.lastName) {
+                    alert('請輸入姓名'); return;
+                }
+
+                $.ajax({
+                    url: /*[[@{/admin/author/add}]]*/ '/admin/author/add',
+                    type: 'POST',
+                    data: payload, // 使用傳統 Form Data 格式
+                    success: function (data) {
+                        const name = data.firstName + ' ' + data.lastName;
+                        $('#authorId').append(new Option(name, data.id, true, true));
+                        $('#addAuthorModal').modal('hide');
+                        $('#addAuthorForm')[0].reset();
+                        alert("新增成功！");
+                    },
+                    error: function (xhr) {
+                        alert('失敗：' + xhr.status);
+                    }
+                });
+            }
+
+            function submitLanguage() {
+                const name = $('#languageName').val();
+                if (!name) return;
+                $.post(/*[[@{/admin/language/add}]]*/ '/admin/language/add', { name: name }, function (data) {
+                    $('#languageId').append(new Option(data.name, data.id, true, true));
+                    $('#addLanguageModal').modal('hide');
+                });
+            }
+
+            function submitGenre() {
+                const name = $('#genreName').val();
+                if (!name) return;
+                $.post(/*[[@{/admin/genre/add}]]*/ '/admin/genre/add', { name: name }, function (data) {
+                    const html = `<div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="genreIds" value="${data.id}" id="genre-${data.id}" checked>
+                        <label class="form-check-label" for="genre-${data.id}">${data.name}</label>
+                    </div>`;
+                    $('#genreList').append(html);
+                    $('#addGenreModal').modal('hide');
+                });
+            }
+
+            function updateAuthor() {
+                const payload = {
+                    id: $('#editAuthorId').val(),
+                    firstName: $('#editAuthorFirstName').val(),
+                    lastName: $('#editAuthorLastName').val(),
+                    dateOfBirth: $('#editAuthorBirthDate').val() || null,
+                    dateOfDeath: $('#editAuthorDeathDate').val() || null
+                };
+
+                if (!payload.firstName || !payload.lastName) {
+                    alert('請輸入姓名'); return;
+                }
+
+                $.ajax({
+                    url: /*[[@{/admin/author/update}]]*/ '/admin/author/update',
+                    type: 'POST',
+                    data: payload,
+                    success: function () {
+                        alert("更新成功！");
+                        location.reload();
+                    },
+                    error: function (xhr) {
+                        alert('失敗：' + (xhr.responseText || xhr.status));
+                    }
+                });
+            }
+
+            function updateLanguage() {
+                const payload = {
+                    id: $('#editLanguageId').val(),
+                    name: $('#editLanguageName').val()
+                };
+
+                if (!payload.name) {
+                    alert('請輸入名稱'); return;
+                }
+
+                $.ajax({
+                    url: /*[[@{/admin/language/update}]]*/ '/admin/language/update',
+                    type: 'POST',
+                    data: payload,
+                    success: function () {
+                        alert("更新成功！");
+                        location.reload();
+                    },
+                    error: function (xhr) {
+                        alert('失敗：' + (xhr.responseText || xhr.status));
+                    }
+                });
+            }
+
+            function updateGenre() {
+                const payload = {
+                    id: $('#editGenreId').val(),
+                    name: $('#editGenreName').val()
+                };
+
+                if (!payload.name) {
+                    alert('請輸入名稱'); return;
+                }
+
+                $.ajax({
+                    url: /*[[@{/admin/genre/update}]]*/ '/admin/genre/update',
+                    type: 'POST',
+                    data: payload,
+                    success: function () {
+                        alert("更新成功！");
+                        location.reload();
+                    },
+                    error: function (xhr) {
+                        alert('失敗：' + (xhr.responseText || xhr.status));
+                    }
+                });
+            }
+
+            function deleteAuthor(id) {
+                if (!confirm('確定要刪除此作者嗎？')) return;
+                $.ajax({
+                    url: /*[[@{/admin/author/delete}]]*/ '/admin/author/delete',
+                    type: 'POST',
+                    data: { id: id },
+                    success: function () {
+                        location.reload();
+                    },
+                    error: function (xhr) {
+                        alert(xhr.responseText);
+                    }
+                });
+            }
+
+            function deleteLanguage(id) {
+                if (!confirm('確定要刪除此語言嗎？')) return;
+                $.ajax({
+                    url: /*[[@{/admin/language/delete}]]*/ '/admin/language/delete',
+                    type: 'POST',
+                    data: { id: id },
+                    success: function () {
+                        location.reload();
+                    },
+                    error: function (xhr) {
+                        alert(xhr.responseText);
+                    }
+                });
+            }
+
+            function deleteGenre(id) {
+                if (!confirm('確定要刪除此類型嗎？')) return;
+                $.ajax({
+                    url: /*[[@{/admin/genre/delete}]]*/ '/admin/genre/delete',
+                    type: 'POST',
+                    data: { id: id },
+                    success: function () {
+                        location.reload();
+                    },
+                    error: function (xhr) {
+                        alert(xhr.responseText);
+                    }
+                });
+            }
+
+            function deleteBook(id) {
+                if (!confirm('確定要刪除此書籍嗎？')) return;
+                $.ajax({
+                    url: /*[[@{/admin/ticketbase/delete}]]*/ '/admin/ticketbase/delete',
+                    type: 'POST',
+                    data: { id: id },
+                    success: function () {
+                        location.reload();
+                    },
+                    error: function (xhr) {
+                        alert(xhr.responseText);
+                    }
+                });
+            }
+
+            function setBorrowInstance(instanceId) {
+                $('#borrowInstanceId').val(instanceId);
+            }
+
+        </script>
+    </div>
+</body>
+
+</html>

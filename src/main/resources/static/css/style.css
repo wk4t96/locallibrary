@@ -1,0 +1,167 @@
+.h1,
+.h2,
+.h3,
+.h4,
+.h5,
+.h6,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    margin-bottom: 16px;
+    /* 下方間距 */
+    line-height: 1.4;
+    /* 調整標題內文字行高 */
+}
+
+.login-message {
+    font-size: 24px;
+    /* 字體變大 */
+    color: red;
+    /* 字體紅色 */
+    font-weight: bold;
+    /* 可選：加粗 */
+}
+
+/* 密碼顯示切換按鈕樣式： */
+/* input + eye 視為同一個水平元件 */
+.input-group {
+    display: inline-flex;
+    align-items: center;
+    position: relative;
+}
+
+/* input 本身 */
+.input-group input {
+    padding-right: 8px;
+}
+
+/* eye 圖示：不再用 absolute */
+.toggle-password {
+    margin-left: 10px;
+    /* 圖示與輸入框的間距 */
+    width: 20px;
+    height: 20px;
+    cursor: pointer;
+    opacity: 0.6;
+    background-size: contain;
+    background-repeat: no-repeat;
+    background-image: url("/images/eye-closed.svg");
+}
+
+.toggle-password:hover {
+    opacity: 1;
+}
+
+.toggle-password.show {
+    background-image: url("/images/eye-open.svg");
+}
+
+/* 密碼輸入框內右側切換按鈕容器 */
+.password-input-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.password-input-wrapper input.form-control {
+    padding-right: 40px;
+}
+
+.password-input-wrapper input::-ms-reveal {
+    display: none;
+}
+
+.password-input-wrapper .toggle-password {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    margin-left: 0;
+    padding: 0;
+    border: none;
+    background-color: transparent;
+    background-position: center;
+}
+
+
+/* 更改密碼區塊的排版設計 */
+.password-field {
+    margin-top: 8px;
+    /* 上間距 */
+    margin-bottom: 20px;
+    /* 下間距，增加欄位之間距離 */
+}
+
+/* Home Page Library Theme */
+.hero-section {
+    position: relative;
+    height: 400px;
+    background-image: url("/images/library_hero.jpg");
+    background-size: cover;
+    background-position: center;
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 2rem;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+.hero-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(rgba(0, 0, 0, 0.3), rgba(0, 0, 0, 0.6));
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    text-align: center;
+    padding: 20px;
+}
+
+.hero-overlay h1 {
+    font-size: 3.5rem;
+    font-weight: 700;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+    margin-bottom: 0.5rem;
+}
+
+.hero-overlay p {
+    font-size: 1.25rem;
+    font-weight: 300;
+    text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+.welcome-card {
+    border: none;
+    border-radius: 15px;
+    background: #fff;
+    transition: transform 0.3s ease;
+}
+
+.welcome-card:hover {
+    transform: translateY(-5px);
+}
+
+.login-message {
+    padding: 10px 20px;
+    background-color: #fff5f5;
+    border-left: 4px solid #ff4d4d;
+    border-radius: 4px;
+    margin-bottom: 20px;
+}
+
+/* Genre Badge Colors */
+.genre-badge-1 { background-color: #e3f2fd; color: #0d47a1; border: 1px solid #bbdefb; } /* Light Blue */
+.genre-badge-2 { background-color: #f1f8e9; color: #33691e; border: 1px solid #dcedc8; } /* Light Green */
+.genre-badge-3 { background-color: #fff3e0; color: #e65100; border: 1px solid #ffe0b2; } /* Light Orange */
+.genre-badge-4 { background-color: #f3e5f5; color: #4a148c; border: 1px solid #e1bee7; } /* Light Purple */
+.genre-badge-5 { background-color: #fce4ec; color: #880e4f; border: 1px solid #f8bbd0; } /* Light Pink */
+.genre-badge-6 { background-color: #e0f2f1; color: #004d40; border: 1px solid #b2dfdb; } /* Light Teal */
+.genre-badge-7 { background-color: #fffde7; color: #f57f17; border: 1px solid #fff9c4; } /* Light Yellow */
+.genre-badge-8 { background-color: #efebe9; color: #3e2723; border: 1px solid #d7ccc8; } /* Light Brown */
+.genre-badge-0 { background-color: #f5f5f5; color: #616161; border: 1px solid #e0e0e0; } /* Default Grey */
