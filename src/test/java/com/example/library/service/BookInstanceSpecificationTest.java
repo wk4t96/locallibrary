@@ -153,6 +153,111 @@ class BookInstanceSpecificationTest {
         assertTrue(events.isEmpty());
     }
 
+    @SuppressWarnings({ "rawtypes", "unchecked" })
+    @Test
+    void filterBorrowedOrReserved_borrowedTab_filtersStatusOnLoan() {
+        List<String> events = new ArrayList<>();
+        Path statusPath = interfaceProxy(Path.class, "statusPath");
+
+        Root<BookInstanceModel> root = (Root<BookInstanceModel>) Proxy.newProxyInstance(
+                Root.class.getClassLoader(),
+                new Class<?>[] { Root.class },
+                (proxy, method, args) -> {
+                    if ("get".equals(method.getName()) && args != null && args.length == 1) {
+                        events.add("root.get:" + args[0]);
+                        return statusPath;
+                    }
+                    return null;
+                });
+
+        CriteriaQuery query = (CriteriaQuery) Proxy.newProxyInstance(
+                CriteriaQuery.class.getClassLoader(),
+                new Class<?>[] { CriteriaQuery.class },
+                (proxy, method, args) -> "getResultType".equals(method.getName()) ? BookInstanceModel.class : proxy);
+
+        CriteriaBuilder cb = (CriteriaBuilder) Proxy.newProxyInstance(
+                CriteriaBuilder.class.getClassLoader(),
+                new Class<?>[] { CriteriaBuilder.class },
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "equal" -> {
+                        events.add("cb.equal:" + args[0] + ":" + args[1]);
+                        yield interfaceProxy(Predicate.class, "equal");
+                    }
+                    case "and" -> interfaceProxy(Predicate.class, "and");
+                    default -> null;
+                });
+
+        Specification<BookInstanceModel> spec = BookInstanceSpecification.filterBorrowedOrReserved(
+                "borrowed", null, null, null);
+        Predicate result = spec.toPredicate(root, query, cb);
+
+        assertEquals("and", result.toString());
+        assertTrue(events.contains("root.get:status"));
+        assertTrue(events.contains("cb.equal:statusPath:o"));
+    }
+
+    @SuppressWarnings({ "rawtypes", "unchecked" })
+    @Test
+    void filterBorrowedOrReserved_reservedTabCountQuery_joinsReservationAndFiltersNonNull() {
+        List<String> events = new ArrayList<>();
+        Path resIdPath = interfaceProxy(Path.class, "resIdPath");
+
+        Join resJoin = (Join) Proxy.newProxyInstance(
+                Join.class.getClassLoader(),
+                new Class<?>[] { Join.class },
+                (proxy, method, args) -> {
+                    if ("get".equals(method.getName()) && args != null && args.length == 1) {
+                        events.add("resJoin.get:" + args[0]);
+                        return resIdPath;
+                    }
+                    return null;
+                });
+
+        Root<BookInstanceModel> root = (Root<BookInstanceModel>) Proxy.newProxyInstance(
+                Root.class.getClassLoader(),
+                new Class<?>[] { Root.class },
+                (proxy, method, args) -> {
+                    if ("join".equals(method.getName()) && args != null && args.length == 2) {
+                        events.add("root.join:" + args[0] + ":" + args[1]);
+                        return resJoin;
+                    }
+                    return null;
+                });
+
+        CriteriaQuery query = (CriteriaQuery) Proxy.newProxyInstance(
+                CriteriaQuery.class.getClassLoader(),
+                new Class<?>[] { CriteriaQuery.class },
+                (proxy, method, args) -> {
+                    if ("getResultType".equals(method.getName())) {
+                        return Long.class;
+                    }
+                    events.add("query." + method.getName());
+                    return proxy;
+                });
+
+        CriteriaBuilder cb = (CriteriaBuilder) Proxy.newProxyInstance(
+                CriteriaBuilder.class.getClassLoader(),
+                new Class<?>[] { CriteriaBuilder.class },
+                (proxy, method, args) -> switch (method.getName()) {
+                    case "isNotNull" -> {
+                        events.add("cb.isNotNull:" + args[0]);
+                        yield interfaceProxy(Predicate.class, "isNotNull");
+                    }
+                    case "and" -> interfaceProxy(Predicate.class, "and");
+                    default -> null;
+                });
+
+        Specification<BookInstanceModel> spec = BookInstanceSpecification.filterBorrowedOrReserved(
+                "reserved", null, "status", "desc");
+        Predicate result = spec.toPredicate(root, query, cb);
+
+        assertEquals("and", result.toString());
+        assertTrue(events.contains("root.join:reservation:" + JoinType.LEFT));
+        assertTrue(events.contains("resJoin.get:id"));
+        assertTrue(events.contains("cb.isNotNull:resIdPath"));
+        assertTrue(events.stream().noneMatch(e -> e.startsWith("query.orderBy")));
+    }
+
     @SuppressWarnings("unchecked")
     private static <T> T interfaceProxy(Class<T> iface, String label) {
         return (T) Proxy.newProxyInstance(

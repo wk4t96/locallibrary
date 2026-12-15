@@ -3,66 +3,309 @@
     layout:decorate="~{layout}">
 
 <head>
-    <title>Borrowed Books</title>
+    <title>所有借閱與預約中的書籍</title>
 </head>
 
 <body>
     <div layout:fragment="content">
         <div class="d-flex justify-content-between align-items-center mb-4">
-            <h2>所有借閱中(已借出)的書籍</h2>
+            <h2>所有借閱與預約中的書籍</h2>
             <a th:href="@{/admin}" class="btn btn-outline-secondary">返回 Dashboard</a>
         </div>
 
         <div class="card shadow-sm">
             <div class="card-header bg-light">
-                <h5 class="mb-0">All Borrowed Books</h5>
+                <ul class="nav nav-tabs card-header-tabs">
+                    <li class="nav-item">
+                        <a class="nav-link" th:classappend="${tab == 'borrowed'} ? 'active' : ''"
+                            th:href="@{/admin/borrowed(tab='borrowed')}">借閱中 (On Loan)</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:classappend="${tab == 'reserved'} ? 'active' : ''"
+                            th:href="@{/admin/borrowed(tab='reserved')}">已預約 (Reserved)</a>
+                    </li>
+                </ul>
             </div>
             <div class="card-body p-0">
+                <div class="d-flex justify-content-between align-items-center p-3 border-bottom">
+                    <h5 class="mb-0" th:text="${tab == 'reserved' ? '所有已預約的書籍' : '所有借閱中的書籍'}">所有借閱中的書籍</h5>
+                    <form th:action="@{/admin/borrowed}" method="get" style="margin: 0;">
+                        <input type="hidden" name="tab" th:value="${tab}" />
+                        <input type="hidden" name="sortField" th:if="${sortField != null}" th:value="${sortField}" />
+                        <input type="hidden" name="sortDir" th:if="${sortDir != null}" th:value="${sortDir}" />
+                        <div class="input-group input-group-sm">
+                            <input type="text" name="search" class="form-control" placeholder="Title 關鍵字查詢"
+                                th:value="${search}">
+                            <div class="input-group-append">
+                                <button class="btn btn-outline-secondary" type="submit">
+                                    <i class="bi bi-search"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
                 <table class="table table-hover mb-0" id="borrowedTable">
                     <thead>
                         <tr>
-                            <th onclick="sortTableGeneric('borrowedTable', 0)" style="cursor: pointer;">
-                                ID <i class="bi bi-arrow-down-up small text-muted"></i>
+                            <th>
+                                <a class="text-dark text-decoration-none"
+                                    th:href="@{/admin/borrowed(tab=${tab}, search=${search}, page=0, sortField='id', sortDir=${sortField == 'id' and sortDir == 'asc' ? 'desc' : 'asc'})}">
+                                    ID <i class="bi small"
+                                        th:classappend="${sortField == 'id'} ? (${sortDir == 'desc'} ? 'bi-sort-up' : 'bi-sort-down') : 'bi-arrow-down-up text-muted'"></i>
+                                </a>
                             </th>
-                            <th onclick="sortTableGeneric('borrowedTable', 1)" style="cursor: pointer;">
-                                Title <i class="bi bi-arrow-down-up small text-muted"></i>
+                            <th>
+                                <a class="text-dark text-decoration-none"
+                                    th:href="@{/admin/borrowed(tab=${tab}, search=${search}, page=0, sortField='title', sortDir=${sortField == 'title' and sortDir == 'asc' ? 'desc' : 'asc'})}">
+                                    Title <i class="bi small"
+                                        th:classappend="${sortField == 'title'} ? (${sortDir == 'desc'} ? 'bi-sort-up' : 'bi-sort-down') : 'bi-arrow-down-up text-muted'"></i>
+                                </a>
                             </th>
-                            <th onclick="sortTableGeneric('borrowedTable', 2)" style="cursor: pointer;">
-                                Borrower <i class="bi bi-arrow-down-up small text-muted"></i>
+                            <th>
+                                <a class="text-dark text-decoration-none"
+                                    th:href="@{/admin/borrowed(tab=${tab}, search=${search}, page=0, sortField='status', sortDir=${sortField == 'status' and sortDir == 'asc' ? 'desc' : 'asc'})}">
+                                    Status <i class="bi small"
+                                        th:classappend="${sortField == 'status'} ? (${sortDir == 'desc'} ? 'bi-sort-up' : 'bi-sort-down') : 'bi-arrow-down-up text-muted'"></i>
+                                </a>
                             </th>
-                            <th onclick="sortTableGeneric('borrowedTable', 3)" style="cursor: pointer;">
-                                Due Back <i class="bi bi-arrow-down-up small text-muted"></i>
+                            <th>
+                                <a class="text-dark text-decoration-none"
+                                    th:href="@{/admin/borrowed(tab=${tab}, search=${search}, page=0, sortField='dueDay', sortDir=${sortField == 'dueDay' and sortDir == 'asc' ? 'desc' : 'asc'})}">
+                                    Due day <i class="bi small"
+                                        th:classappend="${sortField == 'dueDay'} ? (${sortDir == 'desc'} ? 'bi-sort-up' : 'bi-sort-down') : 'bi-arrow-down-up text-muted'"></i>
+                                </a>
                             </th>
-                            <th>Action</th>
+                            <th style="width: 20%;">Action</th>
                         </tr>
                     </thead>
                     <tbody>
-                        <tr th:each="instance : ${borrowedInstances}">
+                        <tr th:each="instance : ${borrowedInstances.content}">
                             <td th:text="${instance.id}">id</td>
-                            <td th:text="${instance.book != null ? instance.book.title : 'Unknown'}">Title
-                            </td>
-                            <td th:text="${instance.borrower != null ? instance.borrower.username : 'Unknown'}">
-                                Borrower</td>
-                            <td th:text="${instance.dueBack}">Due Back</td>
                             <td>
-                                <form th:action="@{/admin/catalog/copy/return}" method="post"
-                                    onsubmit="return confirm('確定要歸還此書嗎？');">
-                                    <input type="hidden" name="instanceId" th:value="${instance.id}" />
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">Return</button>
-                                </form>
+                                <a th:if="${instance.book != null}"
+                                    th:href="@{|/catalog/book/${instance.book.id}|}"
+                                    th:text="${instance.book.title}">Title</a>
+                                <span th:if="${instance.book == null}">Unknown</span>
+                            </td>
+                            <td>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <button th:if="${instance.status == 'o'}"
+                                        class="badge badge-info border-0" data-toggle="popover"
+                                        data-trigger="focus" data-html="true" title="借閱資訊"
+                                        th:data-content="'借閱者：' + ${instance.borrower != null ? instance.borrower.username : 'Unknown'} + '<br>應還日期：' + ${instance.dueBack}">
+                                        On loan
+                                    </button>
+
+                                    <span th:if="${instance.status == 'a' and instance.reservation != null}"
+                                        class="badge badge-success">Available</span>
+
+                                    <button th:if="${instance.status == 'd'}"
+                                        class="badge badge-warning border-0" data-toggle="popover"
+                                        data-trigger="focus" data-html="true" title="維護資訊"
+                                        th:data-content="'維護結束日期：' + ${instance.dueBack}">
+                                        Maintenance
+                                    </button>
+
+                                    <button th:if="${instance.reservation != null}"
+                                        class="badge badge-danger border-0" data-toggle="popover"
+                                        data-trigger="focus" data-html="true" title="預約資訊"
+                                        th:data-content="'預約者：' + ${instance.reservation.borrower.username} + '<br>預約日期：' + ${instance.reservation.reserveDate}">
+                                        Reserved
+                                    </button>
+
+                                    <span
+                                        th:if="${instance.status != 'o' and instance.status != 'a' and instance.status != 'd' and instance.reservation == null}"
+                                        class="badge badge-secondary" th:text="${instance.status}"></span>
+                                </div>
+                            </td>
+                            <td
+                                th:text="${(instance.status == 'o' or instance.status == 'd') ? instance.dueBack : (instance.reservation != null ? instance.reservation.reserveDate : '')}">
+                                Due day</td>
+                            <td>
+                                <div class="d-flex gap-2">
+                                    <!-- Return Button (in borrowed tab) -->
+                                    <form th:if="${tab == 'borrowed' and instance.status == 'o'}"
+                                        th:action="@{/admin/catalog/copy/return}" method="post"
+                                        onsubmit="return confirm('確定要歸還此書嗎？');">
+                                        <input type="hidden" name="instanceId" th:value="${instance.id}" />
+                                        <input type="hidden" name="redirect" value="borrowed" />
+                                        <input type="hidden" name="tab" th:value="${tab}" />
+                                        <input type="hidden" name="search" th:if="${search != null}" th:value="${search}" />
+                                        <input type="hidden" name="page" th:value="${currentPage}" />
+                                        <input type="hidden" name="sortField" th:if="${sortField != null}" th:value="${sortField}" />
+                                        <input type="hidden" name="sortDir" th:if="${sortDir != null}" th:value="${sortDir}" />
+                                        <button type="submit" class="btn btn-warning btn-sm">Return</button>
+                                    </form>
+
+                                    <!-- Issue Button (in reserved tab, when available) -->
+                                    <button
+                                        th:if="${tab == 'reserved' and instance.status == 'a' and instance.reservation != null}"
+                                        class="btn btn-success btn-sm btn-borrow" data-toggle="modal"
+                                        data-target="#borrowModal" th:data-instance-id="${instance.id}"
+                                        th:data-reserver-id="${instance.reservation.borrower.id}"
+                                        data-action="issue">
+                                        Issue
+                                    </button>
+
+                                    <!-- Cancel Reservation Button (in reserved tab) -->
+                                    <form th:if="${tab == 'reserved' and instance.reservation != null}"
+                                        th:action="@{/admin/catalog/copy/cancel-reservation}" method="post"
+                                        onsubmit="return confirm('確定要取消此預約嗎？');">
+                                        <input type="hidden" name="instanceId" th:value="${instance.id}" />
+                                        <input type="hidden" name="redirect" value="borrowed" />
+                                        <input type="hidden" name="tab" th:value="${tab}" />
+                                        <input type="hidden" name="search" th:if="${search != null}" th:value="${search}" />
+                                        <input type="hidden" name="page" th:value="${currentPage}" />
+                                        <input type="hidden" name="sortField" th:if="${sortField != null}" th:value="${sortField}" />
+                                        <input type="hidden" name="sortDir" th:if="${sortDir != null}" th:value="${sortDir}" />
+                                        <button type="submit" class="btn btn-secondary btn-sm">Cancel</button>
+                                    </form>
+                                </div>
                             </td>
                         </tr>
-                        <tr th:if="${#lists.isEmpty(borrowedInstances)}">
-                            <td colspan="5" class="text-center text-muted">No books currently borrowed.</td>
+                        <tr th:if="${borrowedInstances == null or borrowedInstances.empty}">
+                            <td colspan="5" class="text-center text-muted py-4"
+                                th:text="${tab == 'reserved' ? '目前沒有已預約的書籍。' : '目前沒有借閱中的書籍。'}">
+                                目前沒有紀錄。
+                            </td>
                         </tr>
                     </tbody>
                 </table>
+            </div>
+            <div class="card-footer bg-white border-top-0" th:if="${totalPages > 1}">
+                <nav aria-label="Page navigation">
+                    <ul class="pagination pagination-sm justify-content-center mb-0">
+                        <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                            <a class="page-link"
+                                th:href="@{/admin/borrowed(tab=${tab}, page=${currentPage - 1}, search=${search}, sortField=${sortField}, sortDir=${sortDir})}">Previous</a>
+                        </li>
+                        <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
+                            th:classappend="${currentPage == i} ? 'active'">
+                            <a class="page-link"
+                                th:href="@{/admin/borrowed(tab=${tab}, page=${i}, search=${search}, sortField=${sortField}, sortDir=${sortDir})}"
+                                th:text="${i + 1}">1</a>
+                        </li>
+                        <li class="page-item"
+                            th:classappend="${currentPage == totalPages - 1} ? 'disabled'">
+                            <a class="page-link"
+                                th:href="@{/admin/borrowed(tab=${tab}, page=${currentPage + 1}, search=${search}, sortField=${sortField}, sortDir=${sortDir})}">Next</a>
+                        </li>
+                    </ul>
+                </nav>
+            </div>
+        </div>
+
+        <!-- Borrow / Issue Modal -->
+        <div class="modal fade" id="borrowModal" tabindex="-1" role="dialog" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">借書操作</h5>
+                        <button type="button" class="close" data-dismiss="modal">&times;</button>
+                    </div>
+                    <form id="borrowForm">
+                        <div class="modal-body">
+                            <input type="hidden" id="borrowInstanceId" name="instanceId">
+                            <input type="hidden" id="borrowActionType" name="actionType">
+                            <div class="form-group">
+                                <label for="borrowUserId">選擇借閱者</label>
+                                <select id="borrowUserId" name="userId" class="form-control" required>
+                                    <option value="">選擇使用者...</option>
+                                    <option th:each="user : ${users}" th:value="${user.id}" th:text="${user.username}">
+                                        User
+                                    </option>
+                                </select>
+                            </div>
+                            <div class="form-group mt-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="dueBackOption"
+                                        id="dueBackOptionDefault" value="default" checked>
+                                    <label class="form-check-label" for="dueBackOptionDefault">
+                                        預設"借書"期間為一個月，應還日期為：<span
+                                            th:text="${#temporals.format(borrowDueBackDefault, 'yyyy/MM/dd')}"></span>
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="dueBackOption"
+                                        id="dueBackOptionManual" value="manual">
+                                    <label class="form-check-label" for="dueBackOptionManual">
+                                        自訂應還日期：
+                                    </label>
+                                </div>
+                                <input type="date" id="borrowDueBack" name="dueBack" class="form-control mt-2"
+                                    min="0001-01-01" max="9999-12-31"
+                                    th:value="${#temporals.format(borrowDueBackDefault, 'yyyy-MM-dd')}" disabled>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="submit" class="btn btn-primary">確認借出</button>
+                            <button type="button" class="btn btn-secondary" data-dismiss="modal">取消</button>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
     </div>
 
     <div layout:fragment="js-and-css">
         <script th:inline="javascript">
+            $(document).ready(function () {
+                $('[data-toggle="popover"]').popover();
+
+                const token = $("meta[name='_csrf']").attr("content");
+                const header = $("meta[name='_csrf_header']").attr("content");
+
+                $(document).ajaxSend(function (e, xhr, options) {
+                    if (header && token) {
+                        xhr.setRequestHeader(header, token);
+                    }
+                });
+
+                $(document).on('click', '.btn-borrow', function () {
+                    const instanceId = $(this).data('instance-id');
+                    const reserverId = $(this).data('reserver-id');
+                    const action = $(this).data('action');
+                    $('#borrowInstanceId').val(instanceId);
+                    $('#borrowActionType').val(action);
+
+                    if (reserverId) {
+                        $('#borrowUserId').val(reserverId);
+                    } else {
+                        $('#borrowUserId').val('');
+                    }
+                });
+
+                $('input[name="dueBackOption"]').on('change', function () {
+                    if ($(this).val() === 'manual') {
+                        $('#borrowDueBack').prop('disabled', false).prop('required', true);
+                    } else {
+                        $('#borrowDueBack').prop('disabled', true).prop('required', false);
+                    }
+                });
+
+                $('#borrowForm').on('submit', function (e) {
+                    e.preventDefault();
+                    const payload = {
+                        instanceId: $('#borrowInstanceId').val(),
+                        userId: $('#borrowUserId').val(),
+                        dueBack: $('#borrowDueBack').val(),
+                        actionType: $('#borrowActionType').val()
+                    };
+
+                    $.ajax({
+                        url: /*[[@{/admin/catalog/copy/borrow}]]*/ '/admin/catalog/copy/borrow',
+                        type: 'POST',
+                        data: payload,
+                        success: function () {
+                            alert('借書成功！');
+                            location.reload();
+                        },
+                        error: function (xhr) {
+                            alert('借閱失敗：' + (xhr.responseText || '未知錯誤'));
+                        }
+                    });
+                });
+            });
         </script>
     </div>
 </body>

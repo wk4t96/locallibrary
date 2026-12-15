@@ -276,8 +276,17 @@ public class AdminController {
     }
 
     @GetMapping("/admin/borrowed")
-    public String adminBorrowed(Model model) {
-        model.addAttribute("borrowedInstances", bookInstanceService.getAllBorrowedBooks());
+    public String adminBorrowed(
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false, defaultValue = "borrowed") String tab,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(required = false) String sortField,
+            @RequestParam(required = false) String sortDir,
+            Model model) {
+        ControllerRedirectHelper.populateBorrowedModel(
+                model, bookInstanceService, tab, search, page, sortField, sortDir);
+        model.addAttribute("borrowDueBackDefault", java.time.LocalDate.now().plusMonths(1));
+        model.addAttribute("users", userService.getAllUsers(0, 100).getContent());
         return "borrowed";
     }
 
@@ -325,24 +334,42 @@ public class AdminController {
     @PostMapping("/admin/catalog/copy/cancel-reservation")
     public String cancelReservationCatalogCopy(
             @RequestParam String instanceId,
+            @RequestParam(required = false) String redirect,
+            @RequestParam(required = false) String tab,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) String sortField,
             @RequestParam(required = false) String sortDir) {
         reservationService.cancelReservation(instanceId);
         systemLogService.log("BOOK_STATUS", "取消預約", "副本 ID: " + instanceId);
-        return ControllerRedirectHelper.buildCopiesRedirect("/admin/catalog", search, page, sortField, sortDir);
+        return buildCopyActionRedirect(redirect, tab, search, page, sortField, sortDir);
     }
 
     @PostMapping("/admin/catalog/copy/return")
     public String returnCatalogCopy(
             @RequestParam String instanceId,
+            @RequestParam(required = false) String redirect,
+            @RequestParam(required = false) String tab,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) String sortField,
             @RequestParam(required = false) String sortDir) {
         bookInstanceService.returnBook(instanceId);
         systemLogService.log("BOOK_STATUS", "歸還書籍", "副本 ID: " + instanceId);
+        return buildCopyActionRedirect(redirect, tab, search, page, sortField, sortDir);
+    }
+
+    private String buildCopyActionRedirect(
+            String redirect,
+            String tab,
+            String search,
+            Integer page,
+            String sortField,
+            String sortDir) {
+        if ("borrowed".equals(redirect)) {
+            return ControllerRedirectHelper.buildBorrowedRedirect(
+                    "/admin/borrowed", tab, search, page, sortField, sortDir);
+        }
         return ControllerRedirectHelper.buildCopiesRedirect("/admin/catalog", search, page, sortField, sortDir);
     }
 

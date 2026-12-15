@@ -43,9 +43,22 @@ public final class BookInstanceSpecification {
     }
 
     public static Specification<BookInstanceModel> filterAndSort(String search, String sortField, String sortDir) {
+        return filterAndSort(null, search, sortField, sortDir);
+    }
+
+    public static Specification<BookInstanceModel> filterBorrowedOrReserved(
+            String tab, String search, String sortField, String sortDir) {
+        String normalizedTab = "reserved".equals(tab) ? "reserved" : "borrowed";
+        return filterAndSort(normalizedTab, search, sortField, sortDir);
+    }
+
+    private static Specification<BookInstanceModel> filterAndSort(
+            String tab, String search, String sortField, String sortDir) {
         final String normalizedSearch = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
         final String normalizedField = normalizeSortField(sortField);
         final boolean isAsc = !"desc".equalsIgnoreCase(sortDir);
+        final boolean isBorrowedTab = "borrowed".equals(tab);
+        final boolean isReservedTab = "reserved".equals(tab);
 
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
@@ -55,6 +68,18 @@ public final class BookInstanceSpecification {
             Join<BookInstanceModel, BookModel> bookJoin = null;
             if (normalizedSearch != null || (!isCountQuery && "title".equals(normalizedField))) {
                 bookJoin = root.join("book", JoinType.LEFT);
+            }
+
+            boolean needsReservationJoin = isReservedTab
+                    || (!isCountQuery && ("status".equals(normalizedField) || "dueDay".equals(normalizedField)));
+            Join<BookInstanceModel, ReservationModel> resJoin = needsReservationJoin
+                    ? root.join("reservation", JoinType.LEFT)
+                    : null;
+
+            if (isBorrowedTab) {
+                predicates.add(cb.equal(root.get("status"), "o"));
+            } else if (isReservedTab && resJoin != null) {
+                predicates.add(cb.isNotNull(resJoin.get("id")));
             }
 
             if (normalizedSearch != null && bookJoin != null) {
@@ -78,7 +103,6 @@ public final class BookInstanceSpecification {
                         orders.add(isAsc ? cb.asc(imprintExpr) : cb.desc(imprintExpr));
                     }
                     case "status" -> {
-                        Join<BookInstanceModel, ReservationModel> resJoin = root.join("reservation", JoinType.LEFT);
                         Expression<String> statusPath = root.get("status");
                         Expression<String> statusExpr = cb.<String>selectCase()
                                 .when(cb.and(cb.equal(statusPath, "a"), cb.isNull(resJoin.get("id"))), "Available")
@@ -93,7 +117,6 @@ public final class BookInstanceSpecification {
                         orders.add(isAsc ? cb.asc(statusExpr) : cb.desc(statusExpr));
                     }
                     case "dueDay" -> {
-                        Join<BookInstanceModel, ReservationModel> resJoin = root.join("reservation", JoinType.LEFT);
                         Expression<LocalDate> dueBackPath = root.get("dueBack");
                         Expression<LocalDate> reserveDatePath = resJoin.get("reserveDate");
                         Expression<LocalDate> dueDayExpr = cb.<LocalDate>selectCase()

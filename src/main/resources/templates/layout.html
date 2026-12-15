@@ -36,7 +36,7 @@
                     <a th:href="@{/admin/catalog}" class="nav-link">書目管理區</a>
                 </li>
                 <li class="nav-item active" sec:authorize="hasRole('ADMIN')">
-                    <a th:href="@{/admin/borrowed}" class="nav-link">借閱中的書籍</a>
+                    <a th:href="@{/admin/borrowed}" class="nav-link">借閱/預約中</a>
                 </li>
 
                 <li class="nav-item active" sec:authorize="hasRole('USER')">
