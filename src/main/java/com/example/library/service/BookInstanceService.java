@@ -18,6 +18,12 @@ public class BookInstanceService {
     @Autowired
     private com.example.library.repository.ReservationRepository reservationRepository;
 
+    public org.springframework.data.domain.Page<BookInstanceModel> getBookInstances(
+            String search, String sortField, String sortDir, org.springframework.data.domain.Pageable pageable) {
+        return bookInstanceRepository.findAll(
+                BookInstanceSpecification.filterAndSort(search, sortField, sortDir), pageable);
+    }
+
     // 檢查同一位 user 是否已經針對同一 Title 有重複的借閱或預約 (分開計算)
     public void validateUserTitleLimit(UserModel borrower, BookInstanceModel instance, String action) {
         java.util.List<BookInstanceModel> userInstances = bookInstanceRepository.findBorrowedOrReservedByUser(borrower);

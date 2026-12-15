@@ -160,6 +160,8 @@
                             <h5 class="mb-0">書籍副本清單與操作</h5>
                             <form th:action="@{/admin/catalog}" method="get" style="margin: 0;">
                                 <input type="hidden" name="view" value="copies" />
+                                <input type="hidden" name="sortField" th:if="${sortField != null}" th:value="${sortField}" />
+                                <input type="hidden" name="sortDir" th:if="${sortDir != null}" th:value="${sortDir}" />
                                 <div class="input-group input-group-sm">
                                     <input type="text" name="search" class="form-control" placeholder="Title 關鍵字查詢"
                                         th:value="${search}">
@@ -187,17 +189,33 @@
                             <table class="table table-hover mb-0" id="copiesTable">
                                 <thead>
                                     <tr>
-                                        <th onclick="sortTable('copiesTable', 0)" style="cursor: pointer;">
-                                            ID <i class="bi bi-arrow-down-up small text-muted"></i>
+                                        <th>
+                                            <a class="text-dark text-decoration-none"
+                                                th:href="@{/admin/catalog(view='copies', search=${search}, page=0, sortField='id', sortDir=${sortField == 'id' and sortDir == 'asc' ? 'desc' : 'asc'})}">
+                                                ID <i class="bi small"
+                                                    th:classappend="${sortField == 'id'} ? (${sortDir == 'desc'} ? 'bi-sort-up' : 'bi-sort-down') : 'bi-arrow-down-up text-muted'"></i>
+                                            </a>
                                         </th>
-                                        <th onclick="sortTable('copiesTable', 1)" style="cursor: pointer;">
-                                            Title <i class="bi bi-arrow-down-up small text-muted"></i>
+                                        <th>
+                                            <a class="text-dark text-decoration-none"
+                                                th:href="@{/admin/catalog(view='copies', search=${search}, page=0, sortField='title', sortDir=${sortField == 'title' and sortDir == 'asc' ? 'desc' : 'asc'})}">
+                                                Title <i class="bi small"
+                                                    th:classappend="${sortField == 'title'} ? (${sortDir == 'desc'} ? 'bi-sort-up' : 'bi-sort-down') : 'bi-arrow-down-up text-muted'"></i>
+                                            </a>
                                         </th>
-                                        <th onclick="sortTable('copiesTable', 2)" style="cursor: pointer;">
-                                            Status <i class="bi bi-arrow-down-up small text-muted"></i>
+                                        <th>
+                                            <a class="text-dark text-decoration-none"
+                                                th:href="@{/admin/catalog(view='copies', search=${search}, page=0, sortField='status', sortDir=${sortField == 'status' and sortDir == 'asc' ? 'desc' : 'asc'})}">
+                                                Status <i class="bi small"
+                                                    th:classappend="${sortField == 'status'} ? (${sortDir == 'desc'} ? 'bi-sort-up' : 'bi-sort-down') : 'bi-arrow-down-up text-muted'"></i>
+                                            </a>
                                         </th>
-                                        <th onclick="sortTable('copiesTable', 3)" style="cursor: pointer;">
-                                            Due day <i class="bi bi-arrow-down-up small text-muted"></i>
+                                        <th>
+                                            <a class="text-dark text-decoration-none"
+                                                th:href="@{/admin/catalog(view='copies', search=${search}, page=0, sortField='dueDay', sortDir=${sortField == 'dueDay' and sortDir == 'asc' ? 'desc' : 'asc'})}">
+                                                Due day <i class="bi small"
+                                                    th:classappend="${sortField == 'dueDay'} ? (${sortDir == 'desc'} ? 'bi-sort-up' : 'bi-sort-down') : 'bi-arrow-down-up text-muted'"></i>
+                                            </a>
                                         </th>
                                         <th style="width: 20%;">Action</th>
                                     </tr>
@@ -283,6 +301,10 @@
                                                     th:action="@{/admin/catalog/copy/cancel-reservation}" method="post"
                                                     onsubmit="return confirm('確定要取消此預約嗎？');">
                                                     <input type="hidden" name="instanceId" th:value="${instance.id}" />
+                                                    <input type="hidden" name="search" th:if="${search != null}" th:value="${search}" />
+                                                    <input type="hidden" name="page" th:value="${currentPage}" />
+                                                    <input type="hidden" name="sortField" th:if="${sortField != null}" th:value="${sortField}" />
+                                                    <input type="hidden" name="sortDir" th:if="${sortDir != null}" th:value="${sortDir}" />
                                                     <button type="submit"
                                                         class="btn btn-secondary btn-sm">Cancel</button>
                                                 </form>
@@ -292,12 +314,20 @@
                                                     th:action="@{/admin/catalog/copy/return}" method="post"
                                                     onsubmit="return confirm('確定要歸還此書嗎？');">
                                                     <input type="hidden" name="instanceId" th:value="${instance.id}" />
+                                                    <input type="hidden" name="search" th:if="${search != null}" th:value="${search}" />
+                                                    <input type="hidden" name="page" th:value="${currentPage}" />
+                                                    <input type="hidden" name="sortField" th:if="${sortField != null}" th:value="${sortField}" />
+                                                    <input type="hidden" name="sortDir" th:if="${sortDir != null}" th:value="${sortDir}" />
                                                     <button type="submit" class="btn btn-warning btn-sm">Return</button>
                                                 </form>
 
                                                 <form th:action="@{/admin/catalog/copy/delete}" method="post"
                                                     onsubmit="return confirm('確定要刪除此副本嗎？');">
                                                     <input type="hidden" name="id" th:value="${instance.id}" />
+                                                    <input type="hidden" name="search" th:if="${search != null}" th:value="${search}" />
+                                                    <input type="hidden" name="page" th:value="${currentPage}" />
+                                                    <input type="hidden" name="sortField" th:if="${sortField != null}" th:value="${sortField}" />
+                                                    <input type="hidden" name="sortDir" th:if="${sortDir != null}" th:value="${sortDir}" />
                                                     <button type="submit" class="btn btn-danger btn-sm"><i
                                                             class="bi bi-trash"></i></button>
                                                 </form>
@@ -309,6 +339,28 @@
                                     </tr>
                                 </tbody>
                             </table>
+                        </div>
+                        <!-- Pagination for Copies -->
+                        <div class="card-footer bg-white border-top-0" th:if="${totalPages > 1}">
+                            <nav aria-label="Page navigation">
+                                <ul class="pagination pagination-sm justify-content-center mb-0">
+                                    <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                                        <a class="page-link"
+                                            th:href="@{/admin/catalog(view='copies', page=${currentPage - 1}, search=${search}, sortField=${sortField}, sortDir=${sortDir})}">Previous</a>
+                                    </li>
+                                    <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
+                                        th:classappend="${i == currentPage} ? 'active'">
+                                        <a class="page-link"
+                                            th:href="@{/admin/catalog(view='copies', page=${i}, search=${search}, sortField=${sortField}, sortDir=${sortDir})}"
+                                            th:text="${i + 1}">1</a>
+                                    </li>
+                                    <li class="page-item"
+                                        th:classappend="${currentPage == totalPages - 1} ? 'disabled'">
+                                        <a class="page-link"
+                                            th:href="@{/admin/catalog(view='copies', page=${currentPage + 1}, search=${search}, sortField=${sortField}, sortDir=${sortDir})}">Next</a>
+                                    </li>
+                                </ul>
+                            </nav>
                         </div>
                     </div>
                 </div>

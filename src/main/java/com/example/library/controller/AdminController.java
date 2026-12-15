@@ -75,31 +75,25 @@ public class AdminController {
             @RequestParam(required = false) Long languageId,
             @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
+            @RequestParam(required = false) String sortField,
+            @RequestParam(required = false) String sortDir,
             Model model) {
 
         if (view == null || view.isEmpty()) {
             return "redirect:/admin/catalog?view=copies";
         }
 
+        int safePage = Math.max(page, 0);
         int pageSize = 10;
-        org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(page,
+        org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(safePage,
                 pageSize);
         model.addAttribute("view", view);
         model.addAttribute("borrowDueBackDefault", java.time.LocalDate.now().plusMonths(1));
         model.addAttribute("users", userService.getAllUsers(0, 100).getContent());
-        model.addAttribute("currentPage", page);
+        model.addAttribute("currentPage", safePage);
 
         if ("copies".equals(view)) {
-            org.springframework.data.domain.Page<com.example.library.model.BookInstanceModel> instancePage;
-            if (search != null && !search.trim().isEmpty()) {
-                instancePage = bookInstanceRepository.findByBookTitleContainingIgnoreCase(search.trim(), pageable);
-                model.addAttribute("search", search.trim());
-            } else {
-                instancePage = bookInstanceRepository.findAll(pageable);
-            }
-            model.addAttribute("bookInstances", instancePage);
-            model.addAttribute("totalPages", instancePage.getTotalPages());
-            model.addAttribute("totalItems", instancePage.getTotalElements());
+            ControllerRedirectHelper.populateCopiesModel(model, bookInstanceService, search, page, sortField, sortDir);
         } else if ("add-copy".equals(view)) {
             model.addAttribute("books", bookService.findAll());
         } else if ("add-book".equals(view)) {
@@ -329,17 +323,27 @@ public class AdminController {
     }
 
     @PostMapping("/admin/catalog/copy/cancel-reservation")
-    public String cancelReservationCatalogCopy(@RequestParam String instanceId) {
+    public String cancelReservationCatalogCopy(
+            @RequestParam String instanceId,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) String sortField,
+            @RequestParam(required = false) String sortDir) {
         reservationService.cancelReservation(instanceId);
         systemLogService.log("BOOK_STATUS", "取消預約", "副本 ID: " + instanceId);
-        return "redirect:/admin/catalog?view=copies";
+        return ControllerRedirectHelper.buildCopiesRedirect("/admin/catalog", search, page, sortField, sortDir);
     }
 
     @PostMapping("/admin/catalog/copy/return")
-    public String returnCatalogCopy(@RequestParam String instanceId) {
+    public String returnCatalogCopy(
+            @RequestParam String instanceId,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) String sortField,
+            @RequestParam(required = false) String sortDir) {
         bookInstanceService.returnBook(instanceId);
         systemLogService.log("BOOK_STATUS", "歸還書籍", "副本 ID: " + instanceId);
-        return "redirect:/admin/catalog?view=copies";
+        return ControllerRedirectHelper.buildCopiesRedirect("/admin/catalog", search, page, sortField, sortDir);
     }
 
     @PostMapping("/admin/catalog/add")
@@ -578,10 +582,15 @@ public class AdminController {
     }
 
     @PostMapping("/admin/catalog/copy/delete")
-    public String deleteCatalogCopy(@RequestParam String id) {
+    public String deleteCatalogCopy(
+            @RequestParam String id,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) String sortField,
+            @RequestParam(required = false) String sortDir) {
         bookInstanceRepository.deleteById(id);
         systemLogService.log("BOOK_STATUS", "刪除書籍副本", "副本 ID: " + id);
-        return "redirect:/admin/catalog?view=copies";
+        return ControllerRedirectHelper.buildCopiesRedirect("/admin/catalog", search, page, sortField, sortDir);
     }
 
     @PostMapping("/admin/author/delete")

@@ -2,10 +2,12 @@ package com.example.library.repository;
 
 import com.example.library.model.BookInstanceModel;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public interface BookInstanceRepository extends JpaRepository<BookInstanceModel, String> {
+public interface BookInstanceRepository
+                extends JpaRepository<BookInstanceModel, String>, JpaSpecificationExecutor<BookInstanceModel> {
         java.util.List<BookInstanceModel> findByBookId(Long bookId);
 
         java.util.List<BookInstanceModel> findByBorrower(com.example.library.model.UserModel borrower);

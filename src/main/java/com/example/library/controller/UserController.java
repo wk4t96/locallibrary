@@ -44,6 +44,9 @@ public class UserController {
     @Autowired
     private com.example.library.service.FavoriteService favoriteService;
 
+    @Autowired
+    private com.example.library.service.BookInstanceService bookInstanceService;
+
     // 前端：處理 GET 請求 /register，回傳(顯示)註冊頁面
     @GetMapping("/register")
     public String viewRegisterPage(Model model) {
@@ -92,25 +95,19 @@ public class UserController {
             @RequestParam(required = false) Long languageId,
             @RequestParam(required = false) String search,
             @RequestParam(defaultValue = "0") int page,
+            @RequestParam(required = false) String sortField,
+            @RequestParam(required = false) String sortDir,
             Model model) {
+        int safePage = Math.max(page, 0);
         model.addAttribute("view", view);
-        model.addAttribute("currentPage", page);
+        model.addAttribute("currentPage", safePage);
 
         int pageSize = 10;
-        org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(page,
+        org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(safePage,
                 pageSize);
 
         if ("copies".equals(view)) {
-            org.springframework.data.domain.Page<com.example.library.model.BookInstanceModel> instancePage;
-            if (search != null && !search.trim().isEmpty()) {
-                instancePage = bookInstanceRepository.findByBookTitleContainingIgnoreCase(search.trim(), pageable);
-                model.addAttribute("search", search.trim());
-            } else {
-                instancePage = bookInstanceRepository.findAll(pageable);
-            }
-            model.addAttribute("bookInstances", instancePage);
-            model.addAttribute("totalPages", instancePage.getTotalPages());
-            model.addAttribute("totalItems", instancePage.getTotalElements());
+            ControllerRedirectHelper.populateCopiesModel(model, bookInstanceService, search, page, sortField, sortDir);
         } else if ("authors".equals(view)) {
             org.springframework.data.domain.Page<com.example.library.model.AuthorModel> authorPage = authorRepository
                     .findAll(pageable);
@@ -293,7 +290,13 @@ public class UserController {
     }
 
     @PostMapping("/user/copy/cancel-reservation")
-    public String cancelReservation(@RequestParam String instanceId, @RequestParam(required = false) String redirect) {
+    public String cancelReservation(
+            @RequestParam String instanceId,
+            @RequestParam(required = false) String redirect,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) String sortField,
+            @RequestParam(required = false) String sortDir) {
         if (!userService.isLogin())
             return "redirect:/login";
         com.example.library.model.UserModel currentUser = userService.findUserByUsername(userService.getUsername());
@@ -307,7 +310,7 @@ public class UserController {
         if ("borrowed".equals(redirect)) {
             return "redirect:/user/borrowed?tab=reserved";
         }
-        return "redirect:/user/booking?view=copies";
+        return ControllerRedirectHelper.buildCopiesRedirect("/user/booking", search, page, sortField, sortDir);
     }
 
     @GetMapping("/user/notifications")
