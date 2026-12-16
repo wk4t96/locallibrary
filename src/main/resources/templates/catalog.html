@@ -1271,7 +1271,7 @@
             }
 
             function deleteBook(id) {
-                if (!confirm('確定要刪除此書籍嗎？')) return;
+                if (!confirm('! 警告：刪除後就無法復原，\n確定要刪除此書籍嗎？')) return;
                 $.ajax({
                     url: /*[[@{/admin/catalog/delete}]]*/ '/admin/catalog/delete',
                     type: 'POST',

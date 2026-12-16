@@ -51,7 +51,7 @@ public class BookInstanceService {
                             && i.getBook().getId().equals(instance.getBook().getId())
                             && !i.getId().equals(instance.getId()));
             if (alreadyReservedTitle) {
-                throw new RuntimeException("您已經預約過這本書了。每位使用者對同名的書籍僅能預約其中一本。");
+                throw new RuntimeException("您已經預約過這本書了。\n每位使用者對同名的書籍僅能預約其中一本。");
             }
         }
     }
