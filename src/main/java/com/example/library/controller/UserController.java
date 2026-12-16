@@ -88,7 +88,7 @@ public class UserController {
     }
 
     @GetMapping("/user/booking")
-    public String userTicketing(
+    public String userBooking(
             @RequestParam(defaultValue = "copies") String view,
             @RequestParam(required = false) Long authorId,
             @RequestParam(required = false) Long genreId,
