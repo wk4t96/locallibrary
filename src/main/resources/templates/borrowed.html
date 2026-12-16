@@ -82,16 +82,14 @@
                         <tr th:each="instance : ${borrowedInstances.content}">
                             <td th:text="${instance.id}">id</td>
                             <td>
-                                <a th:if="${instance.book != null}"
-                                    th:href="@{|/catalog/book/${instance.book.id}|}"
+                                <a th:if="${instance.book != null}" th:href="@{|/catalog/book/${instance.book.id}|}"
                                     th:text="${instance.book.title}">Title</a>
                                 <span th:if="${instance.book == null}">Unknown</span>
                             </td>
                             <td>
                                 <div class="d-flex flex-wrap gap-1">
-                                    <button th:if="${instance.status == 'o'}"
-                                        class="badge badge-info border-0" data-toggle="popover"
-                                        data-trigger="focus" data-html="true" title="借閱資訊"
+                                    <button th:if="${instance.status == 'o'}" class="badge badge-info border-0"
+                                        data-toggle="popover" data-trigger="focus" data-html="true" title="借閱資訊"
                                         th:data-content="'借閱者：' + ${instance.borrower != null ? instance.borrower.username : 'Unknown'} + '<br>應還日期：' + ${instance.dueBack}">
                                         On loan
                                     </button>
@@ -99,16 +97,14 @@
                                     <span th:if="${instance.status == 'a' and instance.reservation != null}"
                                         class="badge badge-success">Available</span>
 
-                                    <button th:if="${instance.status == 'd'}"
-                                        class="badge badge-warning border-0" data-toggle="popover"
-                                        data-trigger="focus" data-html="true" title="維護資訊"
+                                    <button th:if="${instance.status == 'd'}" class="badge badge-warning border-0"
+                                        data-toggle="popover" data-trigger="focus" data-html="true" title="維護資訊"
                                         th:data-content="'維護結束日期：' + ${instance.dueBack}">
                                         Maintenance
                                     </button>
 
-                                    <button th:if="${instance.reservation != null}"
-                                        class="badge badge-danger border-0" data-toggle="popover"
-                                        data-trigger="focus" data-html="true" title="預約資訊"
+                                    <button th:if="${instance.reservation != null}" class="badge badge-danger border-0"
+                                        data-toggle="popover" data-trigger="focus" data-html="true" title="預約資訊"
                                         th:data-content="'預約者：' + ${instance.reservation.borrower.username} + '<br>預約日期：' + ${instance.reservation.reserveDate}">
                                         Reserved
                                     </button>
@@ -130,10 +126,13 @@
                                         <input type="hidden" name="instanceId" th:value="${instance.id}" />
                                         <input type="hidden" name="redirect" value="borrowed" />
                                         <input type="hidden" name="tab" th:value="${tab}" />
-                                        <input type="hidden" name="search" th:if="${search != null}" th:value="${search}" />
+                                        <input type="hidden" name="search" th:if="${search != null}"
+                                            th:value="${search}" />
                                         <input type="hidden" name="page" th:value="${currentPage}" />
-                                        <input type="hidden" name="sortField" th:if="${sortField != null}" th:value="${sortField}" />
-                                        <input type="hidden" name="sortDir" th:if="${sortDir != null}" th:value="${sortDir}" />
+                                        <input type="hidden" name="sortField" th:if="${sortField != null}"
+                                            th:value="${sortField}" />
+                                        <input type="hidden" name="sortDir" th:if="${sortDir != null}"
+                                            th:value="${sortDir}" />
                                         <button type="submit" class="btn btn-warning btn-sm">Return</button>
                                     </form>
 
@@ -142,22 +141,24 @@
                                         th:if="${tab == 'reserved' and instance.status == 'a' and instance.reservation != null}"
                                         class="btn btn-success btn-sm btn-borrow" data-toggle="modal"
                                         data-target="#borrowModal" th:data-instance-id="${instance.id}"
-                                        th:data-reserver-id="${instance.reservation.borrower.id}"
-                                        data-action="issue">
+                                        th:data-reserver-id="${instance.reservation.borrower.id}" data-action="issue">
                                         Issue
                                     </button>
 
                                     <!-- Cancel Reservation Button (in reserved tab) -->
                                     <form th:if="${tab == 'reserved' and instance.reservation != null}"
                                         th:action="@{/admin/catalog/copy/cancel-reservation}" method="post"
-                                        onsubmit="return confirm('確定要取消此預約嗎？');">
+                                        onsubmit="return confirm('! 注意：確定要取消此預約嗎？');">
                                         <input type="hidden" name="instanceId" th:value="${instance.id}" />
                                         <input type="hidden" name="redirect" value="borrowed" />
                                         <input type="hidden" name="tab" th:value="${tab}" />
-                                        <input type="hidden" name="search" th:if="${search != null}" th:value="${search}" />
+                                        <input type="hidden" name="search" th:if="${search != null}"
+                                            th:value="${search}" />
                                         <input type="hidden" name="page" th:value="${currentPage}" />
-                                        <input type="hidden" name="sortField" th:if="${sortField != null}" th:value="${sortField}" />
-                                        <input type="hidden" name="sortDir" th:if="${sortDir != null}" th:value="${sortDir}" />
+                                        <input type="hidden" name="sortField" th:if="${sortField != null}"
+                                            th:value="${sortField}" />
+                                        <input type="hidden" name="sortDir" th:if="${sortDir != null}"
+                                            th:value="${sortDir}" />
                                         <button type="submit" class="btn btn-secondary btn-sm">Cancel</button>
                                     </form>
                                 </div>
@@ -185,8 +186,7 @@
                                 th:href="@{/admin/borrowed(tab=${tab}, page=${i}, search=${search}, sortField=${sortField}, sortDir=${sortDir})}"
                                 th:text="${i + 1}">1</a>
                         </li>
-                        <li class="page-item"
-                            th:classappend="${currentPage == totalPages - 1} ? 'disabled'">
+                        <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'disabled'">
                             <a class="page-link"
                                 th:href="@{/admin/borrowed(tab=${tab}, page=${currentPage + 1}, search=${search}, sortField=${sortField}, sortDir=${sortDir})}">Next</a>
                         </li>
@@ -285,10 +285,17 @@
 
                 $('#borrowForm').on('submit', function (e) {
                     e.preventDefault();
+                    const isManualDueBack = $('input[name="dueBackOption"]:checked').val() === 'manual';
+                    const dueBack = $('#borrowDueBack').val();
+                    if (isManualDueBack && isDateBeforeToday(dueBack)) {
+                        alert(DATE_BEFORE_TODAY_ERROR);
+                        return;
+                    }
+
                     const payload = {
                         instanceId: $('#borrowInstanceId').val(),
                         userId: $('#borrowUserId').val(),
-                        dueBack: $('#borrowDueBack').val(),
+                        dueBack: dueBack,
                         actionType: $('#borrowActionType').val()
                     };
 
@@ -301,7 +308,7 @@
                             location.reload();
                         },
                         error: function (xhr) {
-                            alert('借閱失敗：' + (xhr.responseText || '未知錯誤'));
+                            alert(formatOperationErrorAlert('借閱失敗：', xhr.responseText));
                         }
                     });
                 });

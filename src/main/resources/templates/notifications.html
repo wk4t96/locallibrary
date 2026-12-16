@@ -101,7 +101,7 @@
                                     </button>
                                     <form th:if="${instance.reservation != null}"
                                         th:action="@{/admin/catalog/copy/cancel-reservation}" method="post"
-                                        onsubmit="return confirm('確定要取消此預約嗎？');">
+                                        onsubmit="return confirm('! 注意：確定要取消此預約嗎？');">
                                         <input type="hidden" name="instanceId" th:value="${instance.id}" />
                                         <button type="submit" class="btn btn-secondary btn-sm">Cancel</button>
                                     </form>
@@ -242,7 +242,8 @@
                             <!-- Added Date Picker for Status Update -->
                             <div class="form-group mt-3" id="statusDueBackGroup" style="display: none;">
                                 <label for="statusDueBack">Date when book available</label>
-                                <input type="date" id="statusDueBack" name="dueBack" class="form-control" min="0001-01-01" max="9999-12-31">
+                                <input type="date" id="statusDueBack" name="dueBack" class="form-control"
+                                    min="0001-01-01" max="9999-12-31">
                             </div>
                             <div class="form-group mt-3">
                                 <label for="adminPassword">管理員密碼驗證</label>
@@ -287,9 +288,9 @@
 
                 $('input[name="dueBackOption"]').on('change', function () {
                     if ($(this).val() === 'manual') {
-                        $('#borrowDueBack').prop('disabled', false);
+                        $('#borrowDueBack').prop('disabled', false).prop('required', true);
                     } else {
-                        $('#borrowDueBack').prop('disabled', true);
+                        $('#borrowDueBack').prop('disabled', true).prop('required', false);
                     }
                 });
 
@@ -298,6 +299,10 @@
                     let dueBack = null;
                     if ($('input[name="dueBackOption"]:checked').val() === 'manual') {
                         dueBack = $('#borrowDueBack').val();
+                        if (isDateBeforeToday(dueBack)) {
+                            alert(DATE_BEFORE_TODAY_ERROR);
+                            return;
+                        }
                     } else {
                         dueBack = /*[[${borrowDueBackDefault}]]*/ '';
                     }
@@ -317,17 +322,23 @@
                             location.reload();
                         },
                         error: function (xhr) {
-                            alert('借閱失敗：' + xhr.responseText);
+                            alert(formatOperationErrorAlert('借閱失敗：', xhr.responseText));
                         }
                     });
                 });
 
                 $('#reserveForm').on('submit', function (e) {
                     e.preventDefault();
+                    const reserveDate = $('#reserveDate').val();
+                    if (isDateBeforeToday(reserveDate)) {
+                        alert(DATE_BEFORE_TODAY_ERROR);
+                        return;
+                    }
+
                     const payload = {
                         instanceId: $('#reserveInstanceId').val(),
                         userId: $('#reserveUserId').val(),
-                        reserveDate: $('#reserveDate').val()
+                        reserveDate: reserveDate
                     };
 
                     $.ajax({
@@ -339,7 +350,7 @@
                             location.reload();
                         },
                         error: function (xhr) {
-                            alert('預約失敗：' + xhr.responseText);
+                            alert(formatOperationErrorAlert('預約失敗：', xhr.responseText));
                         }
                     });
                 });

@@ -26,6 +26,9 @@ public class ReservationService {
 
     @Transactional
     public void reserveBook(String instanceId, UserModel borrower, LocalDate reserveDate) {
+        LocalDate finalReserveDate = reserveDate != null ? reserveDate : LocalDate.now();
+        BookInstanceService.validateDateNotBeforeToday(finalReserveDate);
+
         BookInstanceModel instance = bookInstanceRepository.findById(instanceId)
                 .orElseThrow(() -> new RuntimeException("Book instance not found"));
 
@@ -35,8 +38,8 @@ public class ReservationService {
             throw new RuntimeException("Only available, maintenance, or on-loan books can be reserved.");
         }
 
-        // 日期驗證：如果當前 dueBack 不為 null 且 >= reserveDate，則無法預約
-        if (instance.getDueBack() != null && !instance.getDueBack().isBefore(reserveDate)) {
+        // 日期驗證：如果當前 dueBack 不為 null 且 >= finalReserveDate，則無法預約
+        if (instance.getDueBack() != null && !instance.getDueBack().isBefore(finalReserveDate)) {
             throw new RuntimeException("預約日期必須在當前 Due Back 日期之後。\n當前 Due Back 日期：" + instance.getDueBack());
         }
 
@@ -58,7 +61,7 @@ public class ReservationService {
         reservation.setId(UUID.randomUUID().toString());
         reservation.setBookInstance(instance);
         reservation.setBorrower(borrower);
-        reservation.setReserveDate(reserveDate != null ? reserveDate : LocalDate.now());
+        reservation.setReserveDate(finalReserveDate);
 
         reservationRepository.save(reservation);
 

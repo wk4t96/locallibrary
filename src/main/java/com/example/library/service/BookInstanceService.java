@@ -56,8 +56,19 @@ public class BookInstanceService {
         }
     }
 
+    public static final String DATE_BEFORE_TODAY_ERROR = "錯誤：日期應為今日之後(包含)。";
+
+    public static void validateDateNotBeforeToday(LocalDate date) {
+        if (date != null && date.isBefore(LocalDate.now())) {
+            throw new RuntimeException(DATE_BEFORE_TODAY_ERROR);
+        }
+    }
+
     @Transactional
     public void borrowBook(String instanceId, UserModel borrower, LocalDate dueBack, String actionType) {
+        LocalDate finalDueBack = dueBack != null ? dueBack : LocalDate.now().plusWeeks(2);
+        validateDateNotBeforeToday(finalDueBack);
+
         BookInstanceModel instance = bookInstanceRepository.findById(instanceId)
                 .orElseThrow(() -> new RuntimeException("Book instance not found"));
 
@@ -70,7 +81,6 @@ public class BookInstanceService {
 
         instance.setStatus("o"); // On loan
         instance.setBorrower(borrower);
-        LocalDate finalDueBack = dueBack != null ? dueBack : LocalDate.now().plusWeeks(2);
 
         // 如果有預約，處理預約邏輯
         if (instance.getReservation() != null) {

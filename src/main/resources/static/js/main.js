@@ -57,3 +57,22 @@ function sortTableGeneric(tableId, n) {
 function sortTable(tableId, n) {
     sortTableGeneric(tableId, n);
 }
+
+const DATE_BEFORE_TODAY_ERROR = '錯誤：日期應為今日之後(包含)。';
+
+function getTodayDateString() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
+function isDateBeforeToday(dateStr) {
+    return Boolean(dateStr) && dateStr < getTodayDateString();
+}
+
+function formatOperationErrorAlert(prefix, responseText) {
+    const msg = responseText || '未知錯誤';
+    return msg.startsWith('錯誤：') ? msg : prefix + msg;
+}

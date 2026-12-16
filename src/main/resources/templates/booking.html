@@ -44,7 +44,8 @@
                             <h5 class="mb-0">書籍副本清單與操作</h5>
                             <form th:action="@{/user/booking}" method="get" style="margin: 0;">
                                 <input type="hidden" name="view" value="copies" />
-                                <input type="hidden" name="sortField" th:if="${sortField != null}" th:value="${sortField}" />
+                                <input type="hidden" name="sortField" th:if="${sortField != null}"
+                                    th:value="${sortField}" />
                                 <input type="hidden" name="sortDir" th:if="${sortDir != null}" th:value="${sortDir}" />
                                 <div class="input-group input-group-sm">
                                     <input type="text" name="search" class="form-control" placeholder="Title 關鍵字查詢"
@@ -168,12 +169,15 @@
                                                 <form
                                                     th:if="${instance.reservation != null and user != null and instance.reservation.borrower.id == user.id}"
                                                     th:action="@{/user/copy/cancel-reservation}" method="post"
-                                                    onsubmit="return confirm('確定要取消此預約嗎？');">
+                                                    onsubmit="return confirm('! 注意：確定要取消此預約嗎？');">
                                                     <input type="hidden" name="instanceId" th:value="${instance.id}" />
-                                                    <input type="hidden" name="search" th:if="${search != null}" th:value="${search}" />
+                                                    <input type="hidden" name="search" th:if="${search != null}"
+                                                        th:value="${search}" />
                                                     <input type="hidden" name="page" th:value="${currentPage}" />
-                                                    <input type="hidden" name="sortField" th:if="${sortField != null}" th:value="${sortField}" />
-                                                    <input type="hidden" name="sortDir" th:if="${sortDir != null}" th:value="${sortDir}" />
+                                                    <input type="hidden" name="sortField" th:if="${sortField != null}"
+                                                        th:value="${sortField}" />
+                                                    <input type="hidden" name="sortDir" th:if="${sortDir != null}"
+                                                        th:value="${sortDir}" />
                                                     <button type="submit"
                                                         class="btn btn-secondary btn-sm">Cancel</button>
                                                 </form>
@@ -673,7 +677,7 @@
                                                 <form
                                                     th:if="${instance.reservation != null and user != null and instance.reservation.borrower.id == user.id}"
                                                     th:action="@{/user/copy/cancel-reservation}" method="post"
-                                                    onsubmit="return confirm('確定要取消此預約嗎？');">
+                                                    onsubmit="return confirm('! 注意：確定要取消此預約嗎？');">
                                                     <input type="hidden" name="instanceId" th:value="${instance.id}" />
                                                     <input type="hidden" name="redirect" value="borrowed" />
                                                     <button type="submit"
@@ -779,9 +783,15 @@
 
                 $('#reserveForm').on('submit', function (e) {
                     e.preventDefault();
+                    const reserveDate = $('#reserveDate').val();
+                    if (isDateBeforeToday(reserveDate)) {
+                        alert(DATE_BEFORE_TODAY_ERROR);
+                        return;
+                    }
+
                     const payload = {
                         instanceId: $('#reserveInstanceId').val(),
-                        reserveDate: $('#reserveDate').val()
+                        reserveDate: reserveDate
                     };
 
                     $.ajax({
@@ -793,7 +803,7 @@
                             location.reload();
                         },
                         error: function (xhr) {
-                            alert('預約失敗：' + (xhr.responseText || '未知錯誤'));
+                            alert(formatOperationErrorAlert('預約失敗：', xhr.responseText));
                         }
                     });
                 });
